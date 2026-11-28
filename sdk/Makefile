@@ -36,7 +36,7 @@ VERSION_OPENSSL := 4.1.0
 # Document parsers
 
 # https://github.com/libexpat/libexpat
-VERSION_LIBEXPAT := 2.10.0
+VERSION_LIBEXPAT := 2.11.0
 
 # Image formats
 
