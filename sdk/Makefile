@@ -286,7 +286,7 @@ ifeq ($(TARGET),ppc-amigaos)
   EXTRAARGS_LIBEXPAT := --with-dev-urandom
   EXTRAARGS_LIBJPEG_TURBO := -DCMAKE_SYSTEM_NAME=Generic -DCMAKE_SYSTEM_PROCESSOR=ppc
   ENV_OPENSSL := CPPFLAGS="-DOPENSSL_NO_UNIX_SOCK"
-  LIBCARES_ENV := CFLAGS="-include proto/bsdsocket.h -DHAVE_IOCTLSOCKET_CAMEL_FIONBIO -D__USE_INLINE__" ac_cv_c_undeclared_builtin_options='none needed' ac_cv_have_decl_O_NONBLOCK=no ac_cv_have_decl_ioctl=no
+  LIBCARES_ENV := CFLAGS="-include proto/bsdsocket.h -DHAVE_IOCTLSOCKET_CAMEL_FIONBIO -D__USE_INLINE__" ac_cv_c_undeclared_builtin_options='none needed'
   LIBICONV_ENV := CPPFLAGS="$(cppflags__) -DGNULIB_SIGPROCMASK_SINGLE_THREAD=1"
 endif
 
@@ -307,7 +307,7 @@ ifeq ($(TARGET),m68k-unknown-amigaos)
     LIBCARES_ENV := LIBS="-lm -lnet -lunix"
   else
     LIBCURL_ENV := CFLAGS="-I$(GCCSDK_INSTALL_ENV)/netinclude -D__NO_NET_API -DHAVE_IOCTLSOCKET_CAMEL_FIONBIO -fomit-frame-pointer -m68020-60 -msoft-float" LIBS="-lm" ac_cv_func_realpath=no ac_cv_have_decl_O_NONBLOCK=no
-    LIBCARES_ENV := CFLAGS="-I$(GCCSDK_INSTALL_ENV)/netinclude -include proto/bsdsocket.h -D__NO_NET_API -DHAVE_IOCTLSOCKET_CAMEL_FIONBIO -DINADDR_LOOPBACK=0x7f000001UL -fomit-frame-pointer -m68020-60 -msoft-float" LIBS="-lm" ac_cv_c_undeclared_builtin_options='none needed' ac_cv_have_decl_O_NONBLOCK=no
+    LIBCARES_ENV := CFLAGS="-I$(GCCSDK_INSTALL_ENV)/netinclude -include proto/bsdsocket.h -D__NO_NET_API -DHAVE_IOCTLSOCKET_CAMEL_FIONBIO -DINADDR_LOOPBACK=0x7f000001UL -fomit-frame-pointer -m68020-60 -msoft-float" LIBS="-lm" ac_cv_c_undeclared_builtin_options='none needed'
   endif
   ifeq ($(LIBCURL_SSL),openssl)
     # OpenSSL

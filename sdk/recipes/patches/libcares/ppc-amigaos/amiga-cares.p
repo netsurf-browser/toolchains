@@ -1,7 +1,7 @@
 From a8864a85357cb4e0d490b87ee732404b71c23cb6 Mon Sep 17 00:00:00 2001
 From: Chris Young <chris@unsatisfactorysoftware.co.uk>
 Date: Wed, 9 Oct 2024 14:14:29 +0100
-Subject: [PATCH 01/11] Use bsdsocket.library ObtainDomainNameServerList() This
+Subject: [PATCH 01/20] Use bsdsocket.library ObtainDomainNameServerList() This
  is the native Roadshow (may also be available in other Amiga TCP/IP stacks)
  function for obtaining the system's list of DNS server addresses.
 
@@ -125,7 +125,7 @@ index 9f0d7e5061..d30bddedec 100644
 From a89d47d90466fa1b29e4528552c7b45fa20532dc Mon Sep 17 00:00:00 2001
 From: Chris Young <chris@unsatisfactorysoftware.co.uk>
 Date: Wed, 11 Nov 2026 13:22:42 +0000
-Subject: [PATCH 02/11] IoctlSocket() takes pointer to flags
+Subject: [PATCH 02/20] IoctlSocket() takes pointer to flags
 
 ---
  src/lib/ares_set_socket_functions.c | 2 +-
@@ -148,7 +148,7 @@ index 615fbfa28b..742faf5e3a 100644
 From c6466e8ea769b7e6a409ecd1bbe8c3d1b184f135 Mon Sep 17 00:00:00 2001
 From: Chris Young <chris@unsatisfactorysoftware.co.uk>
 Date: Wed, 11 Nov 2026 15:41:56 +0000
-Subject: [PATCH 03/11] bsdsocket.library should be opened by the calling
+Subject: [PATCH 03/20] bsdsocket.library should be opened by the calling
  program, not the lib itself
 
 ---
@@ -374,7 +374,7 @@ index 1bd6da17b4..03361d8cc7 100644
 From 3f56b99cf3011af44bd36eaac6389ef48a706040 Mon Sep 17 00:00:00 2001
 From: Chris Young <chris@unsatisfactorysoftware.co.uk>
 Date: Wed, 11 Nov 2026 15:54:22 +0000
-Subject: [PATCH 04/11] Make Amiga code generic to OS3 and OS4
+Subject: [PATCH 04/20] Make Amiga code generic to OS3 and OS4
 
 ---
  src/lib/ares_sysconfig.c |  6 +++---
@@ -503,7 +503,7 @@ index 03361d8cc7..380f4e69ed 100644
 From 7e796a320a6255f3a5fe0e16c21a8d41a6691813 Mon Sep 17 00:00:00 2001
 From: Chris Young <chris@unsatisfactorysoftware.co.uk>
 Date: Wed, 11 Nov 2026 18:16:28 +0000
-Subject: [PATCH 05/11] Define global SocketBase
+Subject: [PATCH 05/20] Define global SocketBase
 
 ---
  src/tools/adig.c  | 2 ++
@@ -540,7 +540,7 @@ index 380f4e69ed..fa5388513e 100644
 From 038b70e5174bd178b34710dace06a61099b8d6b1 Mon Sep 17 00:00:00 2001
 From: Chris Young <chris@unsatisfactorysoftware.co.uk>
 Date: Wed, 11 Nov 2026 18:16:46 +0000
-Subject: [PATCH 06/11] Define missing functions for AmigaOS3
+Subject: [PATCH 06/20] Define missing functions for AmigaOS3
 
 ---
  src/lib/ares_sysconfig.c | 25 +++++++++++++++++++++++++
@@ -586,7 +586,7 @@ index 5b385a62b8..1017fd6ed9 100644
 From d680d0226b7a5e4444cae655b8672dcabb0a85b0 Mon Sep 17 00:00:00 2001
 From: Chris Young <chris@unsatisfactorysoftware.co.uk>
 Date: Wed, 11 Nov 2026 18:57:34 +0000
-Subject: [PATCH 07/11] Free DNS entries on error
+Subject: [PATCH 07/20] Free DNS entries on error
 
 ---
  src/lib/ares_sysconfig.c | 3 ++-
@@ -617,7 +617,7 @@ index 1017fd6ed9..5916d1f7e6 100644
 From 5aca13d6192931c0e2f3c8d7a59c0c67e3d89e45 Mon Sep 17 00:00:00 2001
 From: Chris Young <chris@unsatisfactorysoftware.co.uk>
 Date: Thu, 12 Nov 2026 09:39:12 +0000
-Subject: [PATCH 08/11] Skip fcntl call on AmigaOS
+Subject: [PATCH 08/20] Skip fcntl call on AmigaOS
 
 ---
  src/lib/ares_set_socket_functions.c | 2 +-
@@ -640,7 +640,7 @@ index 742faf5e3a..029aae851c 100644
 From 2f8077d7a8e99a00dda41b32953412c3ff6330cc Mon Sep 17 00:00:00 2001
 From: Chris Young <chris@unsatisfactorysoftware.co.uk>
 Date: Thu, 12 Nov 2026 10:14:26 +0000
-Subject: [PATCH 09/11] AmigaOS has struct iovec
+Subject: [PATCH 09/20] AmigaOS has struct iovec
 
 ---
  src/lib/ares_set_socket_functions.c | 2 +-
@@ -663,7 +663,7 @@ index 029aae851c..3c341a3698 100644
 From ddd1ccf5be7569844fd3416bbc50bc6fd29daa3b Mon Sep 17 00:00:00 2001
 From: Chris Young <chris@unsatisfactorysoftware.co.uk>
 Date: Thu, 12 Nov 2026 16:16:30 +0000
-Subject: [PATCH 10/11] Fix the library base reference for AmigaOS4
+Subject: [PATCH 10/20] Fix the library base reference for AmigaOS4
 
 ---
  src/tools/adig.c  | 2 +-
@@ -700,7 +700,7 @@ index fa5388513e..ab70c6fa9f 100644
 From ed8304a94b3dc473a968ae08bfc985ae1b017203 Mon Sep 17 00:00:00 2001
 From: Chris Young <chris@unsatisfactorysoftware.co.uk>
 Date: Thu, 12 Nov 2026 16:38:42 +0000
-Subject: [PATCH 11/11] Define global interface for AmigaOS4
+Subject: [PATCH 11/20] Define global interface for AmigaOS4
 
 ---
  src/tools/adig.c  | 3 +++
@@ -739,7 +739,7 @@ index ab70c6fa9f..719158f5fc 100644
 From b798161643cd841348860861fbfa2a83136d4574 Mon Sep 17 00:00:00 2001
 From: Chris Young <chris@unsatisfactorysoftware.co.uk>
 Date: Fri, 13 Nov 2026 09:12:29 +0000
-Subject: [PATCH] Don't quit on success
+Subject: [PATCH 12/20] Don't quit on success
 
 ---
  src/tools/adig.c  | 2 +-
@@ -771,4 +771,559 @@ index 719158f5fc..c17ab9f519 100644
 +  if(!ISocket) return 0;
  #endif
  #endif
+ 
 
+From 4470d3fade07e536736ebb2d14b9b9de56a01452 Mon Sep 17 00:00:00 2001
+From: Chris Young <chris@unsatisfactorysoftware.co.uk>
+Date: Fri, 13 Nov 2026 09:26:32 +0000
+Subject: [PATCH 13/20] Clang formatting
+
+---
+ src/lib/ares_sysconfig.c | 112 ++++++++++++++++++++-------------------
+ src/tools/adig.c         |  30 +++++++----
+ src/tools/ahost.c        |  30 +++++++----
+ 3 files changed, 95 insertions(+), 77 deletions(-)
+
+diff --git src/lib/ares_sysconfig.c src/lib/ares_sysconfig.c
+index 5916d1f7e6..017fd0e87e 100644
+--- src/lib/ares_sysconfig.c
++++ src/lib/ares_sysconfig.c
+@@ -178,80 +178,82 @@ static ares_status_t ares_init_sysconfig_riscos(const ares_channel_t *channel,
+ #endif
+ 
+ #if defined(__amigaos__) || defined(__amigaos4__)
+-#ifndef __amigaos4__
++#  ifndef __amigaos4__
+ static struct Node *GetHead(struct List *list)
+ {
+-	struct Node *res = NULL;
++  struct Node *res = NULL;
+ 
+-	if ((NULL != list) && (NULL != list->lh_Head->ln_Succ))
+-	{
+-		res = list->lh_Head;
+-	}
+-	return res;
++  if ((NULL != list) && (NULL != list->lh_Head->ln_Succ)) {
++    res = list->lh_Head;
++  }
++  return res;
+ }
+ 
+ static struct Node *GetPred(struct Node *node)
+ {
+-	if (node->ln_Pred->ln_Pred == NULL) return NULL;
+-	return node->ln_Pred;
++  if (node->ln_Pred->ln_Pred == NULL) {
++    return NULL;
++  }
++  return node->ln_Pred;
+ }
+ 
+ static struct Node *GetSucc(struct Node *node)
+ {
+-	if (node->ln_Succ->ln_Succ == NULL) return NULL;
+-	return node->ln_Succ;
++  if (node->ln_Succ->ln_Succ == NULL) {
++    return NULL;
++  }
++  return node->ln_Succ;
+ }
+-#endif
++#  endif
+ 
+ static ares_status_t ares_init_sysconfig_amiga(const ares_channel_t *channel,
+-                                                ares_sysconfig_t     *sysconfig)
++                                               ares_sysconfig_t     *sysconfig)
+ {
+   size_t        i;
+   ares_status_t status;
+ 
+-  ULONG dnsapi = 0;
+-
+-  SocketBaseTags(SBTM_GETREF(SBTC_HAVE_DNS_API), (ULONG)&dnsapi,
+-				 TAG_DONE);
+-
+-  if(dnsapi) {
+-	/* Use the DNS API in bsdsocket.library
+-	 * This exists in Roadshow
+-	 */
+-	
+-	struct List *dnslist = ObtainDomainNameServerList();
+-	struct DomainNameServerNode *node;
+-	struct DomainNameServerNode *nnode;
+-			
+-	if(dnslist == NULL) {
+-	  return ARES_ENOMEM;
+-	}
+-	
+-	if(IsListEmpty(dnslist)) {
+-	  /* No DNS entries */
+-	  return ARES_SUCCESS;
+-	}
+-	
+-	node = (struct DomainNameServerNode *)GetHead(dnslist);
+-
+-	do {
+-	  nnode = (struct DomainNameServerNode *)GetSucc((struct MinNode *)node);
+-	  
+-	  status = ares_sconfig_append_fromstr(channel, &sysconfig->sconfig, node->dnsn_Address,
+-									   ARES_TRUE);
+-
+-	  if (status != ARES_SUCCESS) {
+-		ReleaseDomainNameServerList(dnslist);
+-		return status;
+-	  }
+-
+-	} while((node = nnode));
+-
+-	ReleaseDomainNameServerList(dnslist);
+-	
++  ULONG         dnsapi = 0;
++
++  SocketBaseTags(SBTM_GETREF(SBTC_HAVE_DNS_API), (ULONG)&dnsapi, TAG_DONE);
++
++  if (dnsapi) {
++    /* Use the DNS API in bsdsocket.library
++     * This exists in Roadshow
++     */
++
++    struct List                 *dnslist = ObtainDomainNameServerList();
++    struct DomainNameServerNode *node;
++    struct DomainNameServerNode *nnode;
++
++    if (dnslist == NULL) {
++      return ARES_ENOMEM;
++    }
++
++    if (IsListEmpty(dnslist)) {
++      /* No DNS entries */
++      return ARES_SUCCESS;
++    }
++
++    node = (struct DomainNameServerNode *)GetHead(dnslist);
++
++    do {
++      nnode = (struct DomainNameServerNode *)GetSucc((struct MinNode *)node);
++
++      status = ares_sconfig_append_fromstr(channel, &sysconfig->sconfig,
++                                           node->dnsn_Address, ARES_TRUE);
++
++      if (status != ARES_SUCCESS) {
++        ReleaseDomainNameServerList(dnslist);
++        return status;
++      }
++
++    } while ((node = nnode));
++
++    ReleaseDomainNameServerList(dnslist);
++
+   } else {
+-	/* DNS API does not exist */
+-	return ARES_SUCCESS;
++    /* DNS API does not exist */
++    return ARES_SUCCESS;
+   }
+ 
+   return ARES_SUCCESS;
+diff --git src/tools/adig.c src/tools/adig.c
+index d44d65c61a..07248d4e52 100644
+--- src/tools/adig.c
++++ src/tools/adig.c
+@@ -33,12 +33,12 @@
+ #  include <proto/bsdsocket.h>
+ #  include <bsdsocket/socketbasetags.h>
+ 
+-#  define select(A,B,C,D,E) WaitSelect(A,B,C,D,E,NULL)
++#  define select(A, B, C, D, E) WaitSelect(A, B, C, D, E, NULL)
+ 
+ struct Library *SocketBase = NULL;
+-#    ifdef __amigaos4__
++#  ifdef __amigaos4__
+ struct SocketIFace *ISocket = NULL;
+-#    endif
++#  endif
+ #endif
+ 
+ #ifdef HAVE_NETINET_IN_H
+@@ -1524,11 +1524,15 @@ int main(int argc, char **argv)
+ #if defined(__amigaos__) || defined(__amigaos4__)
+   struct Library *SocketBase = OpenLibrary("bsdsocket.library", 4);
+ 
+-  if(!SocketBase) return 0;
+-#ifdef __amigaos4__
++  if (!SocketBase) {
++    return 0;
++  }
++#  ifdef __amigaos4__
+   ISocket = (struct SocketIFace *)GetInterface(SocketBase, "main", 1, NULL);
+-  if(!ISocket) return 0;
+-#endif
++  if (!ISocket) {
++    return 0;
++  }
++#  endif
+ #endif
+ 
+   status = (ares_status_t)ares_library_init(ARES_LIB_INIT_ALL);
+@@ -1610,10 +1614,14 @@ int main(int argc, char **argv)
+   ares_library_cleanup();
+ 
+ #if defined(__amigaos__) || defined(__amigaos4__)
+-#ifdef __amigaos4__
+-  if(ISocket) DropInterface(ISocket);
+-  if(SocketBase) CloseLibrary(SocketBase);
+-#endif
++#  ifdef __amigaos4__
++  if (ISocket) {
++    DropInterface(ISocket);
++  }
++  if (SocketBase) {
++    CloseLibrary(SocketBase);
++  }
++#  endif
+ #endif
+ 
+ #ifdef USE_WINSOCK
+diff --git src/tools/ahost.c src/tools/ahost.c
+index c17ab9f519..13356790da 100644
+--- src/tools/ahost.c
++++ src/tools/ahost.c
+@@ -34,12 +34,12 @@
+ #  include <proto/bsdsocket.h>
+ #  include <bsdsocket/socketbasetags.h>
+ 
+-#  define select(A,B,C,D,E) WaitSelect(A,B,C,D,E,NULL)
++#  define select(A, B, C, D, E) WaitSelect(A, B, C, D, E, NULL)
+ 
+ struct Library *SocketBase = NULL;
+-#    ifdef __amigaos4__
++#  ifdef __amigaos4__
+ struct SocketIFace *ISocket = NULL;
+-#    endif
++#  endif
+ #endif
+ 
+ #if !defined(_WIN32) || defined(WATT32)
+@@ -99,11 +99,15 @@ int main(int argc, char **argv)
+ #if defined(__amigaos__) || defined(__amigaos4__)
+   struct Library *SocketBase = OpenLibrary("bsdsocket.library", 4);
+ 
+-  if(!SocketBase) return 0;
+-#ifdef __amigaos4__
++  if (!SocketBase) {
++    return 0;
++  }
++#  ifdef __amigaos4__
+   ISocket = (struct SocketIFace *)GetInterface(SocketBase, "main", 1, NULL);
+-  if(!ISocket) return 0;
+-#endif
++  if (!ISocket) {
++    return 0;
++  }
++#  endif
+ #endif
+ 
+   memset(&options, 0, sizeof(options));
+@@ -226,10 +230,14 @@ int main(int argc, char **argv)
+   ares_library_cleanup();
+ 
+ #if defined(__amigaos__) || defined(__amigaos4__)
+-#ifdef __amigaos4__
+-  if(ISocket) DropInterface(ISocket);
+-  if(SocketBase) CloseLibrary(SocketBase);
+-#endif
++#  ifdef __amigaos4__
++  if (ISocket) {
++    DropInterface(ISocket);
++  }
++  if (SocketBase) {
++    CloseLibrary(SocketBase);
++  }
++#  endif
+ #endif
+ 
+ #ifdef USE_WINSOCK
+
+From f9db65d2d286555e388cf8cb576453d48d739100 Mon Sep 17 00:00:00 2001
+From: Chris Young <chris@unsatisfactorysoftware.co.uk>
+Date: Mon, 30 Nov 2026 13:34:06 +0000
+Subject: [PATCH 14/20] Update src/lib/ares_sysconfig.c
+
+Avoids leak on empty list
+
+Co-authored-by: Brad House <brad@brad-house.com>
+---
+ src/lib/ares_sysconfig.c | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git src/lib/ares_sysconfig.c src/lib/ares_sysconfig.c
+index 017fd0e87e..f71ded34e9 100644
+--- src/lib/ares_sysconfig.c
++++ src/lib/ares_sysconfig.c
+@@ -231,6 +231,7 @@ static ares_status_t ares_init_sysconfig_amiga(const ares_channel_t *channel,
+ 
+     if (IsListEmpty(dnslist)) {
+       /* No DNS entries */
++      ReleaseDomainNameServerList(dnslist);
+       return ARES_SUCCESS;
+     }
+ 
+
+From e1c31acb1daf2fab2dc5172236a4669d46f64c45 Mon Sep 17 00:00:00 2001
+From: Chris Young <chris@unsatisfactorysoftware.co.uk>
+Date: Mon, 30 Nov 2026 13:35:11 +0000
+Subject: [PATCH 15/20] Update src/lib/ares_sysconfig.c
+
+Tidy up duplicate return
+
+Co-authored-by: Brad House <brad@brad-house.com>
+---
+ src/lib/ares_sysconfig.c | 3 ---
+ 1 file changed, 3 deletions(-)
+
+diff --git src/lib/ares_sysconfig.c src/lib/ares_sysconfig.c
+index f71ded34e9..27ad9f813f 100644
+--- src/lib/ares_sysconfig.c
++++ src/lib/ares_sysconfig.c
+@@ -252,9 +252,6 @@ static ares_status_t ares_init_sysconfig_amiga(const ares_channel_t *channel,
+ 
+     ReleaseDomainNameServerList(dnslist);
+ 
+-  } else {
+-    /* DNS API does not exist */
+-    return ARES_SUCCESS;
+   }
+ 
+   return ARES_SUCCESS;
+
+From 5152495b4e550bbff6c13543acb00311a75d4744 Mon Sep 17 00:00:00 2001
+From: Chris Young <chris@unsatisfactorysoftware.co.uk>
+Date: Mon, 30 Nov 2026 13:41:36 +0000
+Subject: [PATCH 16/20] Update src/tools/adig.c
+
+Use SocketBase global
+
+Co-authored-by: Brad House <brad@brad-house.com>
+---
+ src/tools/adig.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git src/tools/adig.c src/tools/adig.c
+index 07248d4e52..357c9d382d 100644
+--- src/tools/adig.c
++++ src/tools/adig.c
+@@ -1522,7 +1522,7 @@ int main(int argc, char **argv)
+ #endif
+ 
+ #if defined(__amigaos__) || defined(__amigaos4__)
+-  struct Library *SocketBase = OpenLibrary("bsdsocket.library", 4);
++  SocketBase = OpenLibrary("bsdsocket.library", 4);
+ 
+   if (!SocketBase) {
+     return 0;
+
+From 1879d0138d5d511faf5c5d89b34165dd7221145e Mon Sep 17 00:00:00 2001
+From: Chris Young <chris@unsatisfactorysoftware.co.uk>
+Date: Mon, 30 Nov 2026 13:41:53 +0000
+Subject: [PATCH 17/20] Update src/tools/ahost.c
+
+Use SocketBase global
+
+Co-authored-by: Brad House <brad@brad-house.com>
+---
+ src/tools/ahost.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git src/tools/ahost.c src/tools/ahost.c
+index 13356790da..95da6672d6 100644
+--- src/tools/ahost.c
++++ src/tools/ahost.c
+@@ -97,7 +97,7 @@ int main(int argc, char **argv)
+ #endif
+ 
+ #if defined(__amigaos__) || defined(__amigaos4__)
+-  struct Library *SocketBase = OpenLibrary("bsdsocket.library", 4);
++  SocketBase = OpenLibrary("bsdsocket.library", 4);
+ 
+   if (!SocketBase) {
+     return 0;
+
+From 51e726660cf227eb568440d35d85a441d0e5fb85 Mon Sep 17 00:00:00 2001
+From: Chris Young <chris@unsatisfactorysoftware.co.uk>
+Date: Mon, 30 Nov 2026 13:48:34 +0000
+Subject: [PATCH 18/20] Amiga tools: return DOS failure if bsdsocket cannot be
+ opened Fix closing the library on OS3
+
+---
+ src/tools/adig.c  | 7 ++++---
+ src/tools/ahost.c | 7 ++++---
+ 2 files changed, 8 insertions(+), 6 deletions(-)
+
+diff --git src/tools/adig.c src/tools/adig.c
+index 357c9d382d..59073399c5 100644
+--- src/tools/adig.c
++++ src/tools/adig.c
+@@ -30,6 +30,7 @@
+ #  include <proto/exec.h>
+ #  include <exec/lists.h>
+ #  include <exec/nodes.h>
++#  include <dos/dos.h>
+ #  include <proto/bsdsocket.h>
+ #  include <bsdsocket/socketbasetags.h>
+ 
+@@ -1525,12 +1526,12 @@ int main(int argc, char **argv)
+   SocketBase = OpenLibrary("bsdsocket.library", 4);
+ 
+   if (!SocketBase) {
+-    return 0;
++    return RETURN_FAIL;
+   }
+ #  ifdef __amigaos4__
+   ISocket = (struct SocketIFace *)GetInterface(SocketBase, "main", 1, NULL);
+   if (!ISocket) {
+-    return 0;
++    return RETURN_FAIL;
+   }
+ #  endif
+ #endif
+@@ -1618,10 +1619,10 @@ int main(int argc, char **argv)
+   if (ISocket) {
+     DropInterface(ISocket);
+   }
++#  endif
+   if (SocketBase) {
+     CloseLibrary(SocketBase);
+   }
+-#  endif
+ #endif
+ 
+ #ifdef USE_WINSOCK
+diff --git src/tools/ahost.c src/tools/ahost.c
+index 95da6672d6..e2ab3200dd 100644
+--- src/tools/ahost.c
++++ src/tools/ahost.c
+@@ -31,6 +31,7 @@
+ #  include <proto/exec.h>
+ #  include <exec/lists.h>
+ #  include <exec/nodes.h>
++#  include <dos/dos.h>
+ #  include <proto/bsdsocket.h>
+ #  include <bsdsocket/socketbasetags.h>
+ 
+@@ -100,12 +101,12 @@ int main(int argc, char **argv)
+   SocketBase = OpenLibrary("bsdsocket.library", 4);
+ 
+   if (!SocketBase) {
+-    return 0;
++    return RETURN_FAIL;
+   }
+ #  ifdef __amigaos4__
+   ISocket = (struct SocketIFace *)GetInterface(SocketBase, "main", 1, NULL);
+   if (!ISocket) {
+-    return 0;
++    return RETURN_FAIL;
+   }
+ #  endif
+ #endif
+@@ -234,10 +235,10 @@ int main(int argc, char **argv)
+   if (ISocket) {
+     DropInterface(ISocket);
+   }
++#  endif
+   if (SocketBase) {
+     CloseLibrary(SocketBase);
+   }
+-#  endif
+ #endif
+ 
+ #ifdef USE_WINSOCK
+
+From 4e0a9704f1efac8172ff0ec0f313dfeff85b7972 Mon Sep 17 00:00:00 2001
+From: Chris Young <chris@unsatisfactorysoftware.co.uk>
+Date: Mon, 30 Nov 2026 14:05:28 +0000
+Subject: [PATCH 19/20] ares_init_sysconfig_amiga: Fix warnings
+
+---
+ src/lib/ares_sysconfig.c | 11 +----------
+ 1 file changed, 1 insertion(+), 10 deletions(-)
+
+diff --git src/lib/ares_sysconfig.c src/lib/ares_sysconfig.c
+index 27ad9f813f..d224454c91 100644
+--- src/lib/ares_sysconfig.c
++++ src/lib/ares_sysconfig.c
+@@ -189,14 +189,6 @@ static struct Node *GetHead(struct List *list)
+   return res;
+ }
+ 
+-static struct Node *GetPred(struct Node *node)
+-{
+-  if (node->ln_Pred->ln_Pred == NULL) {
+-    return NULL;
+-  }
+-  return node->ln_Pred;
+-}
+-
+ static struct Node *GetSucc(struct Node *node)
+ {
+   if (node->ln_Succ->ln_Succ == NULL) {
+@@ -209,7 +201,6 @@ static struct Node *GetSucc(struct Node *node)
+ static ares_status_t ares_init_sysconfig_amiga(const ares_channel_t *channel,
+                                                ares_sysconfig_t     *sysconfig)
+ {
+-  size_t        i;
+   ares_status_t status;
+ 
+   ULONG         dnsapi = 0;
+@@ -238,7 +229,7 @@ static ares_status_t ares_init_sysconfig_amiga(const ares_channel_t *channel,
+     node = (struct DomainNameServerNode *)GetHead(dnslist);
+ 
+     do {
+-      nnode = (struct DomainNameServerNode *)GetSucc((struct MinNode *)node);
++      nnode = (struct DomainNameServerNode *)GetSucc((struct Node *)node);
+ 
+       status = ares_sconfig_append_fromstr(channel, &sysconfig->sconfig,
+                                            node->dnsn_Address, ARES_TRUE);
+
+From 01a840bcc2f4bc8e2958619c90bd38ae9c7440dd Mon Sep 17 00:00:00 2001
+From: Chris Young <chris@unsatisfactorysoftware.co.uk>
+Date: Mon, 30 Nov 2026 14:11:02 +0000
+Subject: [PATCH 20/20] Check for HAVE_IOCTLSOCKET_CAMEL_FIONBIO earlier This
+ resolves a conflict with ioctl and O_NONBLOCK on AmigaOS
+
+---
+ src/lib/ares_set_socket_functions.c | 14 +++++++-------
+ 1 file changed, 7 insertions(+), 7 deletions(-)
+
+diff --git src/lib/ares_set_socket_functions.c src/lib/ares_set_socket_functions.c
+index 3c341a3698..e1b5c3ed09 100644
+--- src/lib/ares_set_socket_functions.c
++++ src/lib/ares_set_socket_functions.c
+@@ -143,7 +143,13 @@ ares_status_t
+ static int setsocknonblock(ares_socket_t sockfd, /* operate on this */
+                            int           nonblock /* TRUE or FALSE */)
+ {
+-#if defined(HAVE_FCNTL_O_NONBLOCK)
++#if defined(HAVE_IOCTLSOCKET_CAMEL_FIONBIO)
++
++  /* Amiga */
++  long flags = nonblock ? 1L : 0L;
++  return IoctlSocket(sockfd, FIONBIO, &flags);
++  
++#elif defined(HAVE_FCNTL_O_NONBLOCK)
+ 
+   /* most recent unix versions */
+   int flags;
+@@ -170,12 +176,6 @@ static int setsocknonblock(ares_socket_t sockfd, /* operate on this */
+ #  endif
+   return ioctlsocket(sockfd, (long)FIONBIO, &flags);
+ 
+-#elif defined(HAVE_IOCTLSOCKET_CAMEL_FIONBIO)
+-
+-  /* Amiga */
+-  long flags = nonblock ? 1L : 0L;
+-  return IoctlSocket(sockfd, FIONBIO, &flags);
+-
+ #elif defined(HAVE_SETSOCKOPT_SO_NONBLOCK)
+ 
+   /* BeOS */
