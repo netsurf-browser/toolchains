@@ -272,7 +272,7 @@ endif
 ifeq ($(TARGET),ppc-amigaos)
   SDK_ITEMS := $(addprefix $(BUILDSTEPS)/, libiconv.d tre.d pbl.d $(COMMON_SDK_ITEMS) libjpeg-turbo.d)
   LIBCURL_SSL := amissl
-  EXTRAARGS_LIBCARES := --disable-shared
+  EXTRAARGS_LIBCARES := --disable-shared --disable-cares-threads
   EXTRAARGS_LIBCURL := --enable-nonblocking --enable-ares --disable-ntlm-wb --without-random --disable-ipv6 LIBS=-lpthread
   ifeq ($(LIBCURL_SSL),openssl)
     # OpenSSL
