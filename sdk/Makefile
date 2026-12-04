@@ -31,7 +31,7 @@ VERSION_ZLIB := 1.4
 # Cryptography
 
 # https://openssl-library.org/
-VERSION_OPENSSL := 4.1.0
+VERSION_OPENSSL := 4.1.1
 
 # Document parsers
 
