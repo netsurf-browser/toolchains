@@ -270,10 +270,10 @@ ifeq ($(TARGET),m5475-atari-mint)
 endif
 
 ifeq ($(TARGET),ppc-amigaos)
-  SDK_ITEMS := $(addprefix $(BUILDSTEPS)/, libiconv.d tre.d pbl.d $(COMMON_SDK_ITEMS) libjpeg-turbo.d)
+  SDK_ITEMS := $(addprefix $(BUILDSTEPS)/, libiconv.d tre.d $(COMMON_SDK_ITEMS) libjpeg-turbo.d)
   LIBCURL_SSL := amissl
   EXTRAARGS_LIBCARES := --disable-shared --disable-cares-threads
-  EXTRAARGS_LIBCURL := --enable-nonblocking --enable-ares --disable-ntlm-wb --without-random --disable-ipv6 LIBS=-lpthread
+  EXTRAARGS_LIBCURL := --enable-nonblocking --enable-ares --disable-ntlm-wb --without-random --disable-ipv6
   ifeq ($(LIBCURL_SSL),openssl)
     # OpenSSL
     LIBEXPAT_CRYPTO_LIB := -lcrypto
@@ -291,7 +291,7 @@ ifeq ($(TARGET),ppc-amigaos)
 endif
 
 ifeq ($(TARGET),m68k-unknown-amigaos)
-  SDK_ITEMS := $(addprefix $(BUILDSTEPS)/, roadshow.d libiconv.d tre.d pbl.d $(COMMON_SDK_ITEMS) libjpeg-turbo.d)
+  SDK_ITEMS := $(addprefix $(BUILDSTEPS)/, roadshow.d libiconv.d tre.d $(COMMON_SDK_ITEMS) libjpeg-turbo.d)
   EXTRAARGS_LIBCARES := --disable-shared --without-random
   LIBCURL_SSL := amissl
   EXTRAARGS_LIBCURL := --enable-nonblocking --enable-ares --disable-ntlm-wb --without-random --disable-threaded-resolver --with-zlib --disable-rt --disable-ipv6 $(LIBCURL_DISABLES)
