@@ -74,9 +74,6 @@ VERSION_LIBJPEG := 8d
 
 # AmigaOS only components
 
-# http://mission-base.com/peter/source/
-# 1.7.0: https://github.com/peterGraf/pbl/releases
-VERSION_LIBPBL := 1.7.0
 # https://github.com/laurikari/tre/
 VERSION_LIBTRE := 0.9.0
 #
@@ -209,7 +206,7 @@ MAKE_SBOM := $(CURDIR)/../tools/make-sbom
 SDK_ITEMS :=
 
 COMMON_SDK_ITEMS := zlib.d openssl.d libpng.d libcares.d libcurl.d libexpat.d utf8proc.d
-ALL_SDK_ITEMS := $(addprefix $(BUILDSTEPS)/,$(sort $(COMMON_SDK_ITEMS) brotli.d libjpeg-turbo.d libwebp.d libiconv.d libjpeg.d libcf.d ldg.d windom.d hermes.d freetype.d roadshow.d tre.d pbl.d libgnurx.d))
+ALL_SDK_ITEMS := $(addprefix $(BUILDSTEPS)/,$(sort $(COMMON_SDK_ITEMS) brotli.d libjpeg-turbo.d libwebp.d libiconv.d libjpeg.d libcf.d ldg.d windom.d hermes.d freetype.d roadshow.d tre.d libgnurx.d))
 
 LIBCURL_SSL := openssl
 LIBCURL_DISABLES := $(patsubst %,--disable-%,ftp file dict ldap ldaps mqtt rtsp telnet gopher tftp pop3 imap smb smtp manual)
@@ -669,25 +666,6 @@ $(BUILDSTEPS)/tre-gensrc.d: $(BUILDSTEPS)/builddir.d
 
 $(BUILDSTEPS)/tre-chkupd.d:
 	@$(CHECK_UPDATE) tre $(VERSION_LIBTRE) "https://api.github.com/repos/laurikari/tre/releases" "tre-(\d+\.\d+(\.\d+)?).tar.gz"
-
-
-########
-# libpbl
-########
-
-$(eval $(call patched_source_rule,pbl,$(VERSION_LIBPBL)))
-
-$(BUILDSTEPS)/pbl.d: $(BUILDSTEPS)/builddir.d $(BUILDSTEP_SRC_PBL)
-	cd $(BUILDDIR_PBL) && $(env) make install PREFIX=$(GCCSDK_INSTALL_ENV)
-	touch $@
-
-$(BUILDSTEPS)/pbl-gensrc.d: $(BUILDSTEPS)/builddir.d
-	wget -q -O $(BUILDDIR)/$(subst $(SOURCEDIR)/,,$(SOURCETARBALL_PBL)) "https://www.mission-base.com/peter/source/$(subst $(SOURCEDIR)/,,$(SOURCETARBALL_PBL))"
-	touch $@
-
-# No release artefacts, so look for the auto-generated tag sources instead
-$(BUILDSTEPS)/pbl-chkupd.d:
-	@$(CHECK_UPDATE) pbl $(subst _,.,$(VERSION_LIBPBL)) "https://github.com/peterGraf/pbl/tags" "v(\d+\.\d+(\.\d+)?).tar.gz"
 
 
 #########
