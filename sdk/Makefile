@@ -53,7 +53,7 @@ VERSION_LIBWEBP := 1.6.0
 # https://github.com/c-ares/c-ares/releases/download/
 VERSION_LIBCARES := 1.34.9
 # https://curl.se/
-VERSION_LIBCURL := 8.23.0
+VERSION_LIBCURL := 8.24.0
 
 # Text processing
 
