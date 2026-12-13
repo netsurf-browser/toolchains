@@ -35,7 +35,7 @@ GCC_VERSION=$(GCCSDK_SUPPORTED_GCC_RELEASE)
 GMP_VERSION=6.1.0
 ISL_VERSION=0.18
 MPFR_VERSION=3.1.4
-MPC_VERSION=1.1.0
+MPC_VERSION=1.0.3
 
 # Whether to enable link-time optimisation
 GCC_USE_LTO=no
@@ -361,6 +361,10 @@ src-gcc-copied: $(SRCORIGDIR)/gcc-$(GCC_VERSION).tar.xz
 	cd $(SRCORIGDIR) && tar xf $<
 	-mkdir -p $(SRCDIR)/gcc
 	cp -T -p -r $(SRCORIGDIR)/gcc-$(GCC_VERSION) $(SRCDIR)/gcc
+	cp $(SRCORIGDIR)/gmp-$(GMP_VERSION).tar.bz2 $(SRCDIR)/gcc/gmp-$(GMP_VERSION).tar.bz2
+	cp $(SRCORIGDIR)/isl-$(ISL_VERSION).tar.bz2 $(SRCDIR)/gcc/isl-$(ISL_VERSION).tar.bz2
+	cp $(SRCORIGDIR)/mpfr-$(MPFR_VERSION).tar.bz2 $(SRCDIR)/gcc/mpfr-$(MPFR_VERSION).tar.bz2
+	cp $(SRCORIGDIR)/mpc-$(MPC_VERSION).tar.gz $(SRCDIR)/gcc/mpc-$(MPC_VERSION).tar.gz
 	mkdir -p $(SRCDIR)/gcc/libstdc++-v3/config/os/riscos
 	cp -T -p $(ROOT)/gcc//gcc.config.arm.riscos-elf.h $(SRCDIR)/gcc/gcc/config/arm/riscos-elf.h
 	cp -T -p $(ROOT)/gcc/gcc.config.arm.riscos-gnueabihf.h $(SRCDIR)/gcc/gcc/config/arm/riscos-gnueabihf.h

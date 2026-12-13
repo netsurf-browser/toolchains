@@ -12,7 +12,11 @@ GCCSDK_UPSTREAM_SOURCES := \
 	automake_1.15.1.tar.xz \
 	binutils_2.30.tar.bz2 \
 	gcc_10.2.0.tar.xz \
-	libtool_2.4.2.tar.gz
+	gmp_6.1.0.tar.bz2 \
+	isl_0.18.tar.bz2 \
+	libtool_2.4.2.tar.gz \
+	mpfr_3.1.4.tar.bz2 \
+	mpc_1.0.3.tar.gz
 
 # OSLib 7.00
 UPSTREAM_OSLIB_VERSION := 7.00
