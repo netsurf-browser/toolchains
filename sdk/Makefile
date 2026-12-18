@@ -236,7 +236,7 @@ ifeq ($(TARGET),arm-unknown-riscos)
   # Disable the expat testsuite as it requires C++11, which GCC4.7 does not support
   EXTRAARGS_LIBEXPAT := --with-tests=no --with-dev-urandom
   EXTRAARGS_LIBJPEG_TURBO := -DCMAKE_SYSTEM_NAME=Generic -DCMAKE_SYSTEM_PROCESSOR=arm
-  EXTRAARGS_OPENSSL := no-asm
+  EXTRAARGS_OPENSSL := no-asm no-ech
   ENV_OPENSSL := CPPFLAGS="-DOPENSSL_NO_UNIX_SOCK" CFLAGS="$(cflags__) -std=c99"
 endif
 
