@@ -41,7 +41,7 @@ VERSION_LIBEXPAT := 2.11.0
 # Image formats
 
 # https://libjpeg-turbo.org/
-VERSION_LIBJPEG_TURBO := 3.2.1
+VERSION_LIBJPEG_TURBO := 3.2.2
 # http://www.libpng.org/pub/png/libpng.html
 VERSION_LIBPNG := 1.6.59
 # https://developers.google.com/speed/webp/
