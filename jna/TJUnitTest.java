@@ -1,34 +1,33 @@
-/*
- * Copyright (C) 2011-2018, 2022-2026 D. R. Commander
- *
- * Redistribution and use in source and binary forms, with or without
- * modification, are permitted provided that the following conditions are met:
- *
- * - Redistributions of source code must retain the above copyright notice,
- *   this list of conditions and the following disclaimer.
- * - Redistributions in binary form must reproduce the above copyright notice,
- *   this list of conditions and the following disclaimer in the documentation
- *   and/or other materials provided with the distribution.
- * - Neither the name of the libjpeg-turbo Project nor the names of its
- *   contributors may be used to endorse or promote products derived from this
- *   software without specific prior written permission.
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS",
- * AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
- * IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
- * ARE DISCLAIMED.  IN NO EVENT SHALL THE COPYRIGHT HOLDERS OR CONTRIBUTORS BE
- * LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
- * CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
- * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
- * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
- * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
- * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
- * POSSIBILITY OF SUCH DAMAGE.
- */
+// Copyright (C) 2011-2018, 2022-2026 D. R. Commander
+//
+// Redistribution and use in source and binary forms, with or without
+// modification, are permitted provided that the following conditions are met:
+//
+// - Redistributions of source code must retain the above copyright notice,
+//   this list of conditions and the following disclaimer.
+// - Redistributions in binary form must reproduce the above copyright notice,
+//   this list of conditions and the following disclaimer in the documentation
+//   and/or other materials provided with the distribution.
+// - Neither the name of the libjpeg-turbo Project nor the names of its
+//   contributors may be used to endorse or promote products derived from this
+//   software without specific prior written permission.
+//
+// THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS",
+// AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+// IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+// ARE DISCLAIMED.  IN NO EVENT SHALL THE COPYRIGHT HOLDERS OR CONTRIBUTORS BE
+// LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+// CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+// SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+// INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+// CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+// ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+// POSSIBILITY OF SUCH DAMAGE.
 
 // This program tests the various code paths in TurboJPEG/JNA
 
 import java.io.*;
+import java.nio.*;
 import java.util.*;
 import java.nio.file.*;
 
@@ -104,8 +103,8 @@ final class TJUnitTest {
       buf.setShort(index * 2, (short)value);
   }
 
-  static void initBuf(Pointer buf, int w, int h, int pf, boolean bottomUp)
-                      throws Exception {
+  static void initBuf(Pointer buf, int w, int h, int pf, boolean bottomUp,
+                      boolean solid) throws Exception {
     int roffset = TJ.RED_OFFSET[pf];
     int goffset = TJ.GREEN_OFFSET[pf];
     int boffset = TJ.BLUE_OFFSET[pf];
@@ -152,7 +151,9 @@ final class TJUnitTest {
             index = (h - row - 1) * w + col;
           else
             index = row * w + col;
-          if (((row / 8) + (col / 8)) % 2 == 0) {
+          if (solid)
+            setVal(buf, index * ps + goffset, maxSample);
+          else if (((row / 8) + (col / 8)) % 2 == 0) {
             if (row < halfway) {
               setVal(buf, index * ps + roffset, maxSample);
               setVal(buf, index * ps + goffset, maxSample);
@@ -207,7 +208,7 @@ final class TJUnitTest {
   }
 
   static boolean checkBuf(Pointer buf, int w, int h, int pf, int subsamp,
-                          TJ.ScalingFactor sf, boolean bottomUp)
+                          TJ.ScalingFactor sf, boolean bottomUp, boolean solid)
                           throws Exception {
     int roffset = TJ.RED_OFFSET[pf];
     int goffset = TJ.GREEN_OFFSET[pf];
@@ -256,7 +257,7 @@ final class TJUnitTest {
         return true;
       }
 
-      for (int row = 0; row < halfway; row++) {
+      for (int row = 0; row < Math.min(halfway, h); row++) {
         for (int col = 0; col < w; col++) {
           if (bottomUp)
             index = (h - row - 1) * w + col;
@@ -267,7 +268,11 @@ final class TJUnitTest {
           int b = getVal(buf, index * ps + boffset, precision);
           int a = aoffset >= 0 ? getVal(buf, index * ps + aoffset, precision) :
                                  maxSample;
-          if (((row / blockSize) + (col / blockSize)) % 2 == 0) {
+          if (solid) {
+            checkVal0(row, col, r, "R");
+            checkValMax(row, col, g, "G");
+            checkVal0(row, col, b, "B");
+          } else if (((row / blockSize) + (col / blockSize)) % 2 == 0) {
             if (row < halfway) {
               checkValMax(row, col, r, "R");
               checkValMax(row, col, g, "G");
@@ -333,7 +338,8 @@ final class TJUnitTest {
   }
 
   static boolean checkBufYUV(Pointer buf, int w, int h, int subsamp,
-                             TJ.ScalingFactor sf) throws Exception {
+                             TJ.ScalingFactor sf, boolean solid)
+                             throws Exception {
     int hsf = TJ.MCU_WIDTH[subsamp] / 8, vsf = TJ.MCU_HEIGHT[subsamp] / 8;
     int pw = pad(w, hsf), ph = pad(h, vsf);
     int cw = pw / hsf, ch = ph / vsf;
@@ -346,7 +352,9 @@ final class TJUnitTest {
       for (int row = 0; row < ph; row++) {
         for (int col = 0; col < pw; col++) {
           byte y = buf.getByte(ypitch * row + col);
-          if (((row / blockSize) + (col / blockSize)) % 2 == 0) {
+          if (solid)
+            checkVal(row, col, y, "Y", 149);
+          else if (((row / blockSize) + (col / blockSize)) % 2 == 0) {
             if (row < halfway)
               checkValMax(row, col, y, "Y");
             else
@@ -366,7 +374,11 @@ final class TJUnitTest {
             byte u = buf.getByte(ypitch * ph + (uvpitch * row + col)),
                  v = buf.getByte(ypitch * ph + uvpitch * ch +
                                  (uvpitch * row + col));
-            if (((row * vsf / blockSize) + (col * hsf / blockSize)) % 2 == 0) {
+            if (solid) {
+              checkVal(row, col, u, "U", 43);
+              checkVal(row, col, v, "V", 21);
+            } else if (((row * vsf / blockSize) +
+                        (col * hsf / blockSize)) % 2 == 0) {
               checkVal(row, col, u, "U", 128);
               checkVal(row, col, v, "V", 128);
             } else {
@@ -419,12 +431,11 @@ final class TJUnitTest {
     return retval;
   }
 
-  static void writeJPEG(Pointer jpegBuf, NativeLong jpegBufSize,
+  static void writeJPEG(Pointer jpegBuf, long jpegBufSize,
                         String filename) throws Exception {
     File file = new File(filename);
     try (FileOutputStream fos = new FileOutputStream(file)) {
-      fos.getChannel().write(jpegBuf.getByteBuffer(0,
-                                                   jpegBufSize.longValue()));
+      fos.getChannel().write(jpegBuf.getByteBuffer(0, jpegBufSize));
     }
   }
 
@@ -436,7 +447,7 @@ final class TJUnitTest {
   }
 
   static void compTest(Pointer handle, PointerByReference dstBuf,
-                       NativeLongByReference dstSize, int w, int h, int pf,
+                       TJ.SizeTByReference dstSize, int w, int h, int pf,
                        String baseName) throws Exception {
     String tempStr;
     String pfStr = PIXFORMATSTR[pf];
@@ -449,10 +460,10 @@ final class TJUnitTest {
 
     try (Memory srcBuf = new Memory(w * h * TJ.PIXEL_SIZE[pf] * sampleSize)) {
 
-      initBuf(srcBuf, w, h, pf, bottomUp);
+      initBuf(srcBuf, w, h, pf, bottomUp, w <= 16 || h <= 16);
 
-      if (dstBuf.getValue() != null && dstSize.getValue().longValue() != 0)
-        dstBuf.getValue().clear(dstSize.getValue().longValue());
+      if (dstBuf.getValue() != null && dstSize.longValue() != 0)
+        dstBuf.getValue().clear(dstSize.longValue());
 
       if (doYUV) {
         int nc = (subsamp == TJ.SAMP_GRAY ? 1 : 3);
@@ -475,14 +486,15 @@ final class TJUnitTest {
 
             yuvBuf.clear(yuvSize);
             TJ.encodeYUV8(handle2, srcBuf, w, 0, h, pf, yuvBuf, yuvAlign);
-            boolean success = checkBufYUV(yuvBuf, w, h, subsamp, TJ.UNSCALED);
+            boolean success = checkBufYUV(yuvBuf, w, h, subsamp, TJ.UNSCALED,
+                                          w <= 16 || h <= 16);
 
             // Verify that TJ.tj3EncodeYUVPlanes8() produces the same
             // results.
             Pointer yuvPtr = yuvBuf;
             for (int i = 0; i < yuvPlanes.length; i++) {
               int planeWidth, planeHeight;
-              NativeLong planeSize;
+              TJ.SizeT planeSize;
 
               planeWidth = TJ.yuvPlaneWidth(i, w, subsamp);
               planeHeight = TJ.yuvPlaneHeight(i, h, subsamp);
@@ -495,7 +507,8 @@ final class TJUnitTest {
             yuvBuf.clear(yuvSize);
             TJ.encodeYUVPlanes8(handle2, srcBuf, w, 0, h, pf, yuvPlanes,
                                 yuvStrides);
-            success &= checkBufYUV(yuvBuf, w, h, subsamp, TJ.UNSCALED);
+            success &= checkBufYUV(yuvBuf, w, h, subsamp, TJ.UNSCALED,
+                                   w <= 16 || h <= 16);
             if (success)
               System.out.print("Passed.\n");
             else {
@@ -511,20 +524,20 @@ final class TJUnitTest {
           // and  TJ.PARAM_COLORSPACE.
           TJ.set(handle, TJ.PARAM_LOSSLESS, 1);
           TJ.set(handle, TJ.PARAM_COLORSPACE, TJ.CS_RGB);
-          long dstBufSize = dstSize.getValue().longValue();
+          long dstBufSize = dstSize.longValue();
           TJ.compressFromYUV8(handle, yuvBuf, w, yuvAlign, h, dstBuf, dstSize);
           String md5ref = getMD5Sum(dstBuf.getValue(),
-                                    dstSize.getValue().intValue());
+                                    (int)dstSize.longValue());
 
           // Verify that TJ.tj3CompressFromYUVPlanes8() produces the same
           // results.
-          dstSize.getValue().setValue(dstBufSize);
-          if (dstBuf.getValue() != null && dstSize.getValue().longValue() != 0)
-            dstBuf.getValue().clear(dstSize.getValue().longValue());
+          dstSize.setValue(dstBufSize);
+          if (dstBuf.getValue() != null && dstSize.longValue() != 0)
+            dstBuf.getValue().clear(dstSize.longValue());
           TJ.compressFromYUVPlanes8(handle, yuvPlanes, w, yuvStrides, h,
                                     dstBuf, dstSize);
           String md5sum = getMD5Sum(dstBuf.getValue(),
-                                    dstSize.getValue().intValue());
+                                    (int)dstSize.longValue());
           if (!md5sum.equalsIgnoreCase(md5ref))
             throw new Exception("JPEG image has an MD5 sum of " + md5sum +
                                 ".  Should be " + md5ref);
@@ -553,21 +566,22 @@ final class TJUnitTest {
     else
       tempStr = baseName + "_enc" + precision + "_" + pfStr + "_" + buStr +
                 "_" + SUBNAME[subsamp] + "_Q" + jpegQual + ".jpg";
-    writeJPEG(dstBuf.getValue(), dstSize.getValue(), tempStr);
+    writeJPEG(dstBuf.getValue(), dstSize.longValue(), tempStr);
     System.out.println("Done.\n  Result in " + tempStr);
   }
 
-  static void decompTest(Pointer handle, Pointer jpegBuf, NativeLong jpegSize,
+  static void decompTest(Pointer handle, Pointer jpegBuf, TJ.SizeT jpegSize,
                          int w, int h, int pf, String baseName, int subsamp,
                          TJ.ScalingFactor sf) throws Exception {
     boolean success = true;
     int headerWidth = 0, headerHeight = 0, headerSubsamp;
     int scaledWidth = TJ.scaled(w, sf);
     int scaledHeight = TJ.scaled(h, sf);
-    NativeLong dstSize;
+    TJ.SizeT dstSize;
     boolean bottomUp = (TJ.get(handle, TJ.PARAM_BOTTOMUP) == 1);
 
     TJ.setScalingFactor(handle, sf);
+    TJ.set(handle, TJ.PARAM_FASTDCT, 0);
 
     TJ.decompressHeader(handle, jpegBuf, jpegSize);
     headerWidth = TJ.get(handle, TJ.PARAM_JPEGWIDTH);
@@ -578,7 +592,7 @@ final class TJUnitTest {
     if (headerWidth != w || headerHeight != h || headerSubsamp != subsamp)
       throw new Exception("Incorrect JPEG header");
 
-    dstSize = new NativeLong(scaledWidth * scaledHeight * TJ.PIXEL_SIZE[pf]);
+    dstSize = new TJ.SizeT(scaledWidth * scaledHeight * TJ.PIXEL_SIZE[pf]);
 
     try (Memory dstBuf = new Memory(dstSize.longValue() * sampleSize)) {
 
@@ -598,17 +612,24 @@ final class TJUnitTest {
             System.out.format("%d/%d ... ", sf.num, sf.denom);
           else System.out.print("... ");
 
+          // This should have no effect, but it will cause libjpeg-turbo 3.2.0
+          // and prior to produce incorrect chrominance values when
+          // decompressing a 4:2:0, 4:1:0, or 2:4 JPEG image with a scaling
+          // factor of 1/2.
+          if (sf.num != 1 || sf.denom != 1)
+            TJ.set(handle, TJ.PARAM_FASTDCT, 1);
+
           yuvBuf.clear(yuvSize);
           TJ.decompressToYUV8(handle, jpegBuf, jpegSize, yuvBuf, yuvAlign);
           success = checkBufYUV(yuvBuf, scaledWidth, scaledHeight, subsamp,
-                                sf);
+                                sf, w <= 16 || h <= 16);
 
           // Verify that TJ.tj3DecompressToYUVPlanes8() produces the same
           // results.
           Pointer yuvPtr = yuvBuf;
           for (int i = 0; i < yuvPlanes.length; i++) {
             int planeWidth, planeHeight;
-            NativeLong planeSize;
+            TJ.SizeT planeSize;
 
             planeWidth = TJ.yuvPlaneWidth(i, scaledWidth, subsamp);
             planeHeight = TJ.yuvPlaneHeight(i, scaledHeight, subsamp);
@@ -625,7 +646,7 @@ final class TJUnitTest {
           TJ.decompressToYUVPlanes8(handle, jpegBuf, jpegSize, yuvPlanes,
                                     yuvStrides);
           success &= checkBufYUV(yuvBuf, scaledWidth, scaledHeight, subsamp,
-                                 sf);
+                                 sf, w <= 16 || h <= 16);
           if (success)
             System.out.print("Passed.\n");
           else {
@@ -644,7 +665,7 @@ final class TJUnitTest {
             TJ.decodeYUV8(handle2, yuvBuf, yuvAlign, dstBuf, scaledWidth, 0,
                           scaledHeight, pf);
             success = checkBuf(dstBuf, scaledWidth, scaledHeight, pf, subsamp,
-                               sf, bottomUp);
+                               sf, bottomUp, w <= 16 || h <= 16);
 
             // Verify that TJ.tj3DecodeYUVPlanes8() produces the same
             // results.
@@ -667,7 +688,7 @@ final class TJUnitTest {
       }
 
       success &= checkBuf(dstBuf, scaledWidth, scaledHeight, pf, subsamp, sf,
-                          bottomUp);
+                          bottomUp, w <= 16 || h <= 16);
       if (success)
         System.out.print("Passed.\n");
       else {
@@ -678,7 +699,7 @@ final class TJUnitTest {
     }  // try (dstBuf)
   }
 
-  static void decompTest(Pointer handle, Pointer jpegBuf, NativeLong jpegSize,
+  static void decompTest(Pointer handle, Pointer jpegBuf, TJ.SizeT jpegSize,
                          int w, int h, int pf, String baseName, int subsamp)
                          throws Exception {
     if (lossless) {
@@ -691,7 +712,8 @@ final class TJUnitTest {
     TJ.ScalingFactor[] sf = TJ.getScalingFactors(n);
 
     for (int i = 0; i < n.getValue(); i++) {
-      if (subsamp == TJ.SAMP_444 || subsamp == TJ.SAMP_GRAY ||
+      if (w <= 16 || h <= 16 ||
+          subsamp == TJ.SAMP_444 || subsamp == TJ.SAMP_GRAY ||
           ((subsamp == TJ.SAMP_411 || subsamp == TJ.SAMP_441) &&
            sf[i].num == 1 && (sf[i].denom == 2 || sf[i].denom == 1)) ||
           (subsamp != TJ.SAMP_411 && subsamp != TJ.SAMP_441 &&
@@ -708,8 +730,8 @@ final class TJUnitTest {
   static void doTest(int w, int h, int[] formats, int subsamp, String baseName)
                      throws Exception {
     PointerByReference dstBuf = new PointerByReference();
-    NativeLongByReference size = new NativeLongByReference();
-    NativeLong bufSize = new NativeLong(0);
+    TJ.SizeTByReference size = new TJ.SizeTByReference();
+    TJ.SizeT bufSize = new TJ.SizeT(0);
 
     if (lossless && subsamp != TJ.SAMP_GRAY)
       subsamp = TJ.SAMP_444;
@@ -723,6 +745,7 @@ final class TJUnitTest {
     try (TJ.Handle chandle = new TJ.Handle(TJ.INIT_COMPRESS);
          TJ.Handle dhandle = new TJ.Handle(TJ.INIT_DECOMPRESS)) {
 
+      TJ.set(chandle, TJ.PARAM_NOREALLOC, alloc ? 0 : 1);
       if (lossless) {
         TJ.set(chandle, TJ.PARAM_LOSSLESS, 1);
         TJ.set(chandle, TJ.PARAM_LOSSLESSPSV, ((psv++ - 1) % 7) + 1);
@@ -761,18 +784,21 @@ final class TJUnitTest {
 
   static void checkSize(long size, boolean exception, String function)
                         throws Exception {
-    if (NativeLong.SIZE == 8) {
-      if (size != 0 && size < 0xFFFFFFFFL)
+    if (TJ.SizeT.SIZE == 8) {
+      if (size == 0)
+        throw new Exception(function + " unexpected error");
+      if (size < 0xFFFFFFFFL)
         throw new Exception(function + " overflow");
     } else {
-      if (!exception)
+      if (!exception ||
+          !TJ.tj3GetErrorStr(null).endsWith("Image is too large"))
         throw new Exception(function + " overflow");
     }
   }
 
   static void overflowTest() throws Exception {
     // Ensure that the various buffer size methods don't overflow
-    NativeLong size = new NativeLong(1);
+    TJ.SizeT size = new TJ.SizeT(1);
     int intSize = 1;
     boolean exception = false;
 
@@ -788,17 +814,15 @@ final class TJUnitTest {
     } catch (Exception e) { exception = true; }
     checkSize(size.longValue(), exception, "TJ.yuvBufSize()");
 
-    try {
-      exception = false;
-      size = TJ.yuvBufSize(37837, 3, 37837, TJ.SAMP_444);
-    } catch (Exception e) { exception = true; }
-    checkSize(size.longValue(), exception, "TJ.yuvBufSize()");
+    size = TJ.tj3YUVBufSize(37837, 3, 37837, TJ.SAMP_444);
+    if (size.longValue() != 0 ||
+        !TJ.tj3GetErrorStr(null).endsWith("Invalid argument"))
+      throw new Exception("TJ.tj3YUVBufSize() unexpected success");
 
-    try {
-      exception = false;
-      size = TJ.yuvBufSize(37837, -1, 37837, TJ.SAMP_444);
-    } catch (Exception e) { exception = true; }
-    checkSize(size.longValue(), exception, "TJ.yuvBufSize()");
+    size = TJ.tj3YUVBufSize(37837, -1, 37837, TJ.SAMP_444);
+    if (size.longValue() != 0 ||
+        !TJ.tj3GetErrorStr(null).endsWith("Invalid argument"))
+      throw new Exception("TJ.tj3YUVBufSize() unexpected success");
 
     try {
       exception = false;
@@ -821,9 +845,646 @@ final class TJUnitTest {
       throw new Exception("TJ.yuvPlaneHeight() overflow");
   }
 
+  static void checkErrStr(TJ.Handle handle, String str) throws Exception {
+    if (!TJ.tj3GetErrorStr(handle).equals(str) ||
+        !TJ.tj3GetErrorStr(handle).equals(str))
+      throw new Exception("TJ.tj3GetErrorStr() returned\n\"" +
+                          TJ.tj3GetErrorStr(handle) + "\"\ninstead of\n\"" +
+                          str + "\"");
+  }
+
+  static void checkErrCode(TJ.Handle handle, int code) throws Exception {
+    if (TJ.tj3GetErrorCode(handle) != code)
+      throw new Exception("TJ.tj3GetErrorCode() returned " +
+                          TJ.tj3GetErrorCode(handle) + " instead of " + code);
+  }
+
+  static void errorTest() throws Exception {
+    // Ensure that warnings and fatal errors are reported correctly.
+    int w = 2, h = 2, i;
+    PointerByReference jpegBuf = new PointerByReference();
+    TJ.SizeTByReference jpegSize = new TJ.SizeTByReference();
+    Random r = new Random();
+
+    try (Memory rgbBuf = new Memory(w * h * 4 * sampleSize)) {
+
+      for (i = 0; i < w * h * 4; i++)
+        setVal(rgbBuf, i, r.nextInt(2) * maxSample);
+      jpegSize.setValue(TJ.jpegBufSize(w, h, TJ.SAMP_444));
+      TJ.SizeT newJpegSize = new TJ.SizeT(jpegSize.longValue() + 2);
+      jpegBuf.setValue(TJ.alloc(newJpegSize));
+
+      try (TJ.Handle handle = new TJ.Handle(TJ.INIT_COMPRESS)) {
+
+        TJ.set(handle, TJ.PARAM_NOREALLOC, alloc ? 0 : 1);
+        if (lossless) {
+          TJ.set(handle, TJ.PARAM_LOSSLESS, 1);
+          TJ.set(handle, TJ.PARAM_LOSSLESSPSV, ((psv++ - 1) % 7) + 1);
+        } else {
+          TJ.set(handle, TJ.PARAM_QUALITY, 100);
+          TJ.set(handle, TJ.PARAM_SUBSAMP, TJ.SAMP_444);
+        }
+        if (precision <= 8)
+          TJ.compress8(handle, rgbBuf, w, 0, h, TJ.PF_RGBX, jpegBuf, jpegSize);
+        else if (precision <= 12)
+          TJ.compress12(handle, rgbBuf, w, 0, h, TJ.PF_RGBX, jpegBuf,
+                        jpegSize);
+        else
+          TJ.compress16(handle, rgbBuf, w, 0, h, TJ.PF_RGBX, jpegBuf,
+                        jpegSize);
+
+      }  // try (handle)
+
+      try (TJ.Handle handle = new TJ.Handle(TJ.INIT_DECOMPRESS)) {
+
+        if (precision <= 8)
+          TJ.decompress8(handle, jpegBuf.getValue(), jpegSize.getValue(),
+                         rgbBuf, 0, TJ.PF_RGBX);
+        else if (precision <= 12)
+          TJ.decompress12(handle, jpegBuf.getValue(), jpegSize.getValue(),
+                          rgbBuf, 0, TJ.PF_RGBX);
+        else
+          TJ.decompress16(handle, jpegBuf.getValue(), jpegSize.getValue(),
+                          rgbBuf, 0, TJ.PF_RGBX);
+
+        // Insert junk data after SOI marker
+        ByteBuffer srcBB =
+          jpegBuf.getValue().getByteBuffer(2, jpegSize.longValue() - 2);
+        ByteBuffer dstBB =
+          jpegBuf.getValue().getByteBuffer(4, jpegSize.longValue() - 2);
+        dstBB.put(srcBB);
+        jpegBuf.getValue().setMemory(2, 2, (byte)'X');
+        jpegSize.setValue(newJpegSize);
+
+        if (precision <= 8) {
+          if (TJ.tj3Decompress8(handle, jpegBuf.getValue(),
+                                jpegSize.getValue(), rgbBuf, 0,
+                                TJ.PF_RGBX) != -1)
+            throw new Exception("TJ.tj3Decompress8() succeeded unexpectedly");
+        } else if (precision <= 12) {
+          if (TJ.tj3Decompress12(handle, jpegBuf.getValue(),
+                                 jpegSize.getValue(), rgbBuf, 0,
+                                 TJ.PF_RGBX) != -1)
+            throw new Exception("TJ.tj3Decompress12() succeeded unexpectedly");
+        } else {
+          if (TJ.tj3Decompress16(handle, jpegBuf.getValue(),
+                                 jpegSize.getValue(), rgbBuf, 0,
+                                 TJ.PF_RGBX) != -1)
+            throw new Exception("TJ.tj3Decompress16() succeeded unexpectedly");
+        }
+        if (lossless)
+          checkErrStr(handle,
+                      "Corrupt JPEG data: 2 extraneous bytes before marker 0xee");
+        else
+          checkErrStr(handle,
+                      "Corrupt JPEG data: 2 extraneous bytes before marker 0xe0");
+        checkErrCode(handle, TJ.ERR_WARNING);
+
+        // Fatal error should supercede warning
+        TJ.set(handle, TJ.PARAM_MAXPIXELS, 3);
+        if (precision <= 8) {
+          if (TJ.tj3Decompress8(handle, jpegBuf.getValue(),
+                                jpegSize.getValue(), rgbBuf, 0,
+                                TJ.PF_RGBX) != -1)
+            throw new Exception("TJ.tj3Decompress8() succeeded unexpectedly");
+          checkErrStr(handle, "tj3Decompress8(): Image is too large");
+        } else if (precision <= 12) {
+          if (TJ.tj3Decompress12(handle, jpegBuf.getValue(),
+                                 jpegSize.getValue(), rgbBuf, 0,
+                                 TJ.PF_RGBX) != -1)
+            throw new Exception("TJ.tj3Decompress12() succeeded unexpectedly");
+          checkErrStr(handle, "tj3Decompress12(): Image is too large");
+        } else {
+          if (TJ.tj3Decompress16(handle, jpegBuf.getValue(),
+                                 jpegSize.getValue(), rgbBuf, 0,
+                                 TJ.PF_RGBX) != -1)
+            throw new Exception("TJ.tj3Decompress16() succeeded unexpectedly");
+          checkErrStr(handle, "tj3Decompress16(): Image is too large");
+        }
+        checkErrCode(handle, TJ.ERR_FATAL);
+
+        // If TJ.PARAM_STOPONWARNING is set, then the warning (which is
+        // processed in jpeg_read_header()) should cause TJ.tj3Decompress*() to
+        // abort before it checks the pixel limit.
+        TJ.set(handle, TJ.PARAM_STOPONWARNING, 1);
+        if (precision <= 8) {
+          if (TJ.tj3Decompress8(handle, jpegBuf.getValue(),
+                                jpegSize.getValue(), rgbBuf, 0,
+                                TJ.PF_RGBX) != -1)
+            throw new Exception("TJ.tj3Decompress8() succeeded unexpectedly");
+        } else if (precision <= 12) {
+          if (TJ.tj3Decompress12(handle, jpegBuf.getValue(),
+                                 jpegSize.getValue(), rgbBuf, 0,
+                                 TJ.PF_RGBX) != -1)
+            throw new Exception("TJ.tj3Decompress12() succeeded unexpectedly");
+        } else {
+          if (TJ.tj3Decompress16(handle, jpegBuf.getValue(),
+                                 jpegSize.getValue(), rgbBuf, 0,
+                                 TJ.PF_RGBX) != -1)
+            throw new Exception("TJ.tj3Decompress16() succeeded unexpectedly");
+        }
+        if (lossless)
+          checkErrStr(handle,
+                      "Corrupt JPEG data: 2 extraneous bytes before marker 0xee");
+        else
+          checkErrStr(handle,
+                      "Corrupt JPEG data: 2 extraneous bytes before marker 0xe0");
+        checkErrCode(handle, TJ.ERR_WARNING);
+
+      }  // try (handle)
+
+    } finally {  // try (rgbBuf)
+      TJ.free(jpegBuf.getValue());
+    }
+  }
+
+  static void byteSwap16(PointerByReference buf, int index, long value) {
+    buf.getValue().setByte(index, (byte)((int)value >> 8));
+    buf.getValue().setByte(index + 1, (byte)((int)value & 0xFF));
+  }
+
+  static void checktj3TransformBufSize(TJ.Handle handle,
+                                       PointerByReference jpegBuf,
+                                       TJ.SizeTByReference jpegSize,
+                                       int w, int h, int subsamp,
+                                       TJ.PointerReference[] dstBuf,
+                                       TJ.Transform[] xform,
+                                       long worstCaseSize, long markerDataSize,
+                                       long app1HeaderSize,
+                                       long app2HeaderSize,
+                                       long comHeaderSize) throws Exception {
+    TJ.SizeT transformBufSize = TJ.transformBufSize(handle, xform[0]);
+    if (transformBufSize.longValue() != worstCaseSize)
+      throw new Exception("TJ.tj3TransformBufSize() returned " +
+                         transformBufSize.longValue() + " instead of " +
+                         worstCaseSize);
+
+    // Validate the actual marker copying behavior.
+    long jpegSizeWithoutMarkers = jpegSize.longValue() - app1HeaderSize -
+                                  app2HeaderSize * 2 - comHeaderSize -
+                                  markerDataSize * 4;
+    long dstSize0 = worstCaseSize - TJ.jpegBufSize(w, h, subsamp).longValue() +
+                    jpegSizeWithoutMarkers;
+    TJ.SizeTReference[] dstSize =
+      (TJ.SizeTReference[])(new TJ.SizeTReference().toArray(1));
+    dstSize[0].value = new TJ.SizeT(dstSize0);
+    TJ.transform(handle, jpegBuf.getValue(), jpegSize.getValue(), 1, dstBuf,
+                 dstSize, xform);
+    if (dstSize[0].value.longValue() != dstSize0)
+      throw new Exception("TJ.tj3Transform() generated " +
+                          dstSize[0].value.longValue() + " instead of " +
+                          dstSize0 + " bytes");
+  }
+
+  static void extraMarkersTest() throws Exception {
+    int w = 16, h = 16, i;
+    PointerByReference jpegBuf = new PointerByReference(),
+      iccBuf = new PointerByReference();
+    TJ.PointerReference[] dstBuf =
+      (TJ.PointerReference[])(new TJ.PointerReference().toArray(1));
+    long worstCaseSize, markerDataSize = 50000, app1HeaderSize = 4,
+        app2HeaderSize = 18, comHeaderSize = 4;
+    TJ.SizeTByReference jpegSize = new TJ.SizeTByReference(),
+      iccSize = new TJ.SizeTByReference();
+    TJ.Transform[] xform = (TJ.Transform[])(new TJ.Transform().toArray(1));
+    Random r = new Random();
+
+    try {
+
+      for (int subsamp = 0; subsamp < TJ.NUMSAMP; subsamp++) {
+
+        // Generate a JPEG image with APP1, APP2 (ICC), and COM markers.
+        worstCaseSize = TJ.jpegBufSize(w, h, subsamp).longValue() +
+                        app1HeaderSize + app2HeaderSize * 2 + comHeaderSize +
+                        markerDataSize * 4;
+        jpegBuf.setValue(TJ.alloc(new TJ.SizeT(worstCaseSize)));
+        dstBuf[0].pointer = TJ.alloc(new TJ.SizeT(worstCaseSize));
+
+        try (Memory srcBuf = new Memory(w * h * 4 * sampleSize);
+             TJ.Handle handle = new TJ.Handle(TJ.INIT_COMPRESS)) {
+          for (i = 0; i < w * h * 4; i++)
+            setVal(srcBuf, i, r.nextInt(2) * maxSample);
+
+          TJ.set(handle, TJ.PARAM_NOREALLOC, 0);
+          TJ.set(handle, TJ.PARAM_QUALITY, 100);
+          TJ.set(handle, TJ.PARAM_SUBSAMP, subsamp);
+          jpegBuf.getValue().setMemory(0, markerDataSize * 2, (byte)'I');
+          TJ.setICCProfile(handle, jpegBuf.getValue(),
+                           new TJ.SizeT(markerDataSize * 2));
+          jpegSize.setValue(new TJ.SizeT(worstCaseSize));
+          if (precision == 8)
+            TJ.compress8(handle, srcBuf, w, 0, h, TJ.PF_BGRX, jpegBuf,
+                         jpegSize);
+          else
+            TJ.compress12(handle, srcBuf, w, 0, h, TJ.PF_BGRX, jpegBuf,
+                          jpegSize);
+        }
+
+        // Move JPEG header and image data to make room for additional markers.
+        ByteBuffer srcBB =
+          jpegBuf.getValue().getByteBuffer(2, jpegSize.longValue() - 2);
+        ByteBuffer dstBB =
+          jpegBuf.getValue().getByteBuffer(2 + app1HeaderSize + comHeaderSize +
+                                           markerDataSize * 2,
+                                           jpegSize.longValue() - 2);
+        dstBB.put(srcBB);
+        // Add APP1 marker
+        i = 2;
+        jpegBuf.getValue().setByte(i++, (byte)0xFF);
+        jpegBuf.getValue().setByte(i++, (byte)0xE1);
+        byteSwap16(jpegBuf, i, markerDataSize + 2);
+        i += 2;
+        jpegBuf.getValue().setMemory(i, markerDataSize, (byte)'1');
+        i += (int)markerDataSize;
+        // Add COM marker
+        jpegBuf.getValue().setByte(i++, (byte)0xFF);
+        jpegBuf.getValue().setByte(i++, (byte)0xFE);
+        byteSwap16(jpegBuf, i, markerDataSize + 2);
+        i += 2;
+        jpegBuf.getValue().setMemory(i, markerDataSize, (byte)'C');
+        i += (int)markerDataSize;
+        jpegSize.setValue(new TJ.SizeT(jpegSize.longValue() + app1HeaderSize +
+                                       comHeaderSize + markerDataSize * 2));
+
+        // Verify that TJ.tj3TransformBufSize() returns the correct buffer size
+        // for all TJ.PARAM_SAVEMARKERS values and transform options,
+        // irrespective of the value of TJ.PARAM_SAVEMARKERS when
+        // TJ.tj3DecompressHeader() was called.
+        try (TJ.Handle handle = new TJ.Handle(TJ.INIT_TRANSFORM)) {
+
+          TJ.set(handle, TJ.PARAM_SAVEMARKERS, 2);
+          TJ.decompressHeader(handle, jpegBuf.getValue(), jpegSize.getValue());
+          TJ.getICCProfile(handle, iccBuf, iccSize);
+          if (iccBuf.getValue() == null ||
+              iccSize.longValue() != markerDataSize * 2)
+            throw new Exception("ICC profile was not extracted");
+          TJ.free(iccBuf.getValue());  iccBuf.setValue(null);
+          checktj3TransformBufSize(handle, jpegBuf, jpegSize, w, h, subsamp,
+                                   dstBuf, xform, worstCaseSize,
+                                   markerDataSize, app1HeaderSize,
+                                   app2HeaderSize, comHeaderSize);
+          TJ.set(handle, TJ.PARAM_SAVEMARKERS, 0);
+          worstCaseSize = TJ.jpegBufSize(w, h, subsamp).longValue();
+          checktj3TransformBufSize(handle, jpegBuf, jpegSize, w, h, subsamp,
+                                   dstBuf, xform, worstCaseSize,
+                                   markerDataSize, app1HeaderSize,
+                                   app2HeaderSize, comHeaderSize);
+
+          xform[0].options = TJ.XOPT_COPYNONE;
+          checktj3TransformBufSize(handle, jpegBuf, jpegSize, w, h, subsamp,
+                                   dstBuf, xform, worstCaseSize,
+                                   markerDataSize, app1HeaderSize,
+                                   app2HeaderSize, comHeaderSize);
+          xform[0].options = 0;
+
+          TJ.set(handle, TJ.PARAM_SAVEMARKERS, 0);
+          TJ.decompressHeader(handle, jpegBuf.getValue(), jpegSize.getValue());
+          if (TJ.tj3GetICCProfile(handle, iccBuf, iccSize) != -1 ||
+             iccBuf.getValue() != null || iccSize.longValue() != 0)
+            throw new Exception("ICC profile was extracted unexpectedly");
+          checktj3TransformBufSize(handle, jpegBuf, jpegSize, w, h, subsamp,
+                                   dstBuf, xform, worstCaseSize,
+                                   markerDataSize, app1HeaderSize,
+                                   app2HeaderSize, comHeaderSize);
+          TJ.set(handle, TJ.PARAM_SAVEMARKERS, 2);
+          worstCaseSize = TJ.jpegBufSize(w, h, subsamp).longValue() +
+                          app1HeaderSize + app2HeaderSize * 2 + comHeaderSize +
+                          markerDataSize * 4;
+          checktj3TransformBufSize(handle, jpegBuf, jpegSize, w, h, subsamp,
+                                   dstBuf, xform, worstCaseSize,
+                                   markerDataSize, app1HeaderSize,
+                                   app2HeaderSize, comHeaderSize);
+
+          TJ.set(handle, TJ.PARAM_SAVEMARKERS, 4);
+          TJ.decompressHeader(handle, jpegBuf.getValue(), jpegSize.getValue());
+          TJ.getICCProfile(handle, iccBuf, iccSize);
+          if (iccBuf.getValue() == null ||
+              iccSize.longValue() != markerDataSize * 2)
+            throw new Exception("ICC profile was not extracted");
+          TJ.free(iccBuf.getValue());  iccBuf.setValue(null);
+          worstCaseSize = TJ.jpegBufSize(w, h, subsamp).longValue() +
+                          app2HeaderSize * 2 + markerDataSize * 2;
+          checktj3TransformBufSize(handle, jpegBuf, jpegSize, w, h, subsamp,
+                                   dstBuf, xform, worstCaseSize,
+                                   markerDataSize, app1HeaderSize,
+                                   app2HeaderSize, comHeaderSize);
+          TJ.set(handle, TJ.PARAM_SAVEMARKERS, 3);
+          worstCaseSize = TJ.jpegBufSize(w, h, subsamp).longValue() +
+                          app1HeaderSize + comHeaderSize + markerDataSize * 2;
+          checktj3TransformBufSize(handle, jpegBuf, jpegSize, w, h, subsamp,
+                                   dstBuf, xform, worstCaseSize,
+                                   markerDataSize, app1HeaderSize,
+                                   app2HeaderSize, comHeaderSize);
+
+          TJ.decompressHeader(handle, jpegBuf.getValue(), jpegSize.getValue());
+          if (TJ.tj3GetICCProfile(handle, iccBuf, iccSize) != -1 ||
+             iccBuf.getValue() != null || iccSize.longValue() != 0)
+            throw new Exception("ICC profile was extracted unexpectedly");
+          checktj3TransformBufSize(handle, jpegBuf, jpegSize, w, h, subsamp,
+                                   dstBuf, xform, worstCaseSize,
+                                   markerDataSize, app1HeaderSize,
+                                   app2HeaderSize, comHeaderSize);
+          TJ.set(handle, TJ.PARAM_SAVEMARKERS, 4);
+          worstCaseSize = TJ.jpegBufSize(w, h, subsamp).longValue() +
+                          app2HeaderSize * 2 + markerDataSize * 2;
+          checktj3TransformBufSize(handle, jpegBuf, jpegSize, w, h, subsamp,
+                                   dstBuf, xform, worstCaseSize,
+                                   markerDataSize, app1HeaderSize,
+                                   app2HeaderSize, comHeaderSize);
+
+          TJ.set(handle, TJ.PARAM_SAVEMARKERS, 1);
+          TJ.decompressHeader(handle, jpegBuf.getValue(), jpegSize.getValue());
+          if (TJ.tj3GetICCProfile(handle, iccBuf, iccSize) != -1 ||
+             iccBuf.getValue() != null || iccSize.longValue() != 0)
+            throw new Exception("ICC profile was extracted unexpectedly");
+          worstCaseSize = TJ.jpegBufSize(w, h, subsamp).longValue() +
+                          comHeaderSize + markerDataSize;
+          checktj3TransformBufSize(handle, jpegBuf, jpegSize, w, h, subsamp,
+                                   dstBuf, xform, worstCaseSize,
+                                   markerDataSize, app1HeaderSize,
+                                   app2HeaderSize, comHeaderSize);
+          TJ.set(handle, TJ.PARAM_SAVEMARKERS, 0);
+          worstCaseSize = TJ.jpegBufSize(w, h, subsamp).longValue();
+          checktj3TransformBufSize(handle, jpegBuf, jpegSize, w, h, subsamp,
+                                   dstBuf, xform, worstCaseSize,
+                                   markerDataSize, app1HeaderSize,
+                                   app2HeaderSize, comHeaderSize);
+
+        }  // try (handle)
+
+        // Verify that ICC profile extraction works properly for all
+        // TJ.PARAM_SAVEMARKERS values in pure decompression instances.
+        try (TJ.Handle handle = new TJ.Handle(TJ.INIT_DECOMPRESS)) {
+
+          TJ.set(handle, TJ.PARAM_SAVEMARKERS, 0);
+          TJ.decompressHeader(handle, jpegBuf.getValue(), jpegSize.getValue());
+          if (TJ.tj3GetICCProfile(handle, iccBuf, iccSize) != -1 ||
+             iccBuf.getValue() != null || iccSize.longValue() != 0)
+            throw new Exception("ICC profile was extracted unexpectedly");
+
+          TJ.set(handle, TJ.PARAM_SAVEMARKERS, 2);
+          TJ.decompressHeader(handle, jpegBuf.getValue(), jpegSize.getValue());
+          TJ.getICCProfile(handle, iccBuf, iccSize);
+          if (iccBuf.getValue() == null ||
+              iccSize.longValue() != markerDataSize * 2)
+            throw new Exception("ICC profile was not extracted");
+          TJ.free(iccBuf.getValue());  iccBuf.setValue(null);
+
+          TJ.set(handle, TJ.PARAM_SAVEMARKERS, 3);
+          TJ.decompressHeader(handle, jpegBuf.getValue(), jpegSize.getValue());
+          if (TJ.tj3GetICCProfile(handle, iccBuf, iccSize) != -1 ||
+             iccBuf.getValue() != null || iccSize.longValue() != 0)
+            throw new Exception("ICC profile was extracted unexpectedly");
+
+          TJ.set(handle, TJ.PARAM_SAVEMARKERS, 4);
+          TJ.decompressHeader(handle, jpegBuf.getValue(), jpegSize.getValue());
+          TJ.getICCProfile(handle, iccBuf, iccSize);
+          if (iccBuf.getValue() == null ||
+              iccSize.longValue() != markerDataSize * 2)
+            throw new Exception("ICC profile was not extracted");
+          TJ.free(iccBuf.getValue());  iccBuf.setValue(null);
+
+          TJ.set(handle, TJ.PARAM_SAVEMARKERS, 1);
+          TJ.decompressHeader(handle, jpegBuf.getValue(), jpegSize.getValue());
+          if (TJ.tj3GetICCProfile(handle, iccBuf, iccSize) != -1 ||
+             iccBuf.getValue() != null || iccSize.longValue() != 0)
+            throw new Exception("ICC profile was extracted unexpectedly");
+
+        }  // try (handle)
+
+        TJ.free(dstBuf[0].pointer);  dstBuf[0].pointer = null;
+        TJ.free(jpegBuf.getValue());  jpegBuf.setValue(null);
+
+      }  // for (subsamp)
+
+    } finally {
+      TJ.free(iccBuf.getValue());
+      TJ.free(dstBuf[0].pointer);
+      TJ.free(jpegBuf.getValue());
+    }
+  }
+
+  static void compress8PR(Pointer handle, Pointer srcBuf, int width, int pitch,
+                          int height, int pixelFormat,
+                          TJ.PointerReference jpegBuf,
+                          TJ.SizeTReference jpegSize) throws Exception {
+    PointerByReference tmpJPEGBuf = new PointerByReference(jpegBuf.pointer);
+    TJ.SizeTByReference tmpJPEGSize = new TJ.SizeTByReference(jpegSize.value);
+
+    TJ.compress8(handle, srcBuf, width, pitch, height, pixelFormat, tmpJPEGBuf,
+                 tmpJPEGSize);
+
+    jpegBuf.pointer = tmpJPEGBuf.getValue();
+    jpegSize.value = tmpJPEGSize.getValue();
+  }
+
+  static int tj3Compress8PR(Pointer handle, Pointer srcBuf, int width,
+                            int pitch, int height, int pixelFormat,
+                            TJ.PointerReference jpegBuf,
+                            TJ.SizeTReference jpegSize) {
+    int retval = 0;
+    PointerByReference tmpJPEGBuf = new PointerByReference(jpegBuf.pointer);
+    TJ.SizeTByReference tmpJPEGSize = new TJ.SizeTByReference(jpegSize.value);
+
+    retval = TJ.tj3Compress8(handle, srcBuf, width, pitch, height, pixelFormat,
+                             tmpJPEGBuf, tmpJPEGSize);
+
+    jpegBuf.pointer = tmpJPEGBuf.getValue();
+    jpegSize.value = tmpJPEGSize.getValue();
+    return retval;
+  }
+
+  static void bufReuseTest() throws Exception {
+    int w = 16, h = 16;
+    Pointer jpegSRCBuf = null;
+    TJ.PointerReference[] jpegBufs =
+      (TJ.PointerReference[])(new TJ.PointerReference().toArray(2));
+    Random r = new Random();
+
+    try (Memory srcBuf = new Memory(w * h * 4 * sampleSize);
+         TJ.Handle handle = new TJ.Handle(TJ.INIT_TRANSFORM)) {
+
+      for (int i = 0; i < w * h * 4; i++)
+        setVal(srcBuf, i, r.nextInt(2) * maxSample);
+      long worstCaseSize = TJ.jpegBufSize(w, h, TJ.SAMP_444).longValue();
+      jpegBufs[0].pointer = TJ.alloc(new TJ.SizeT(worstCaseSize));
+
+      TJ.set(handle, TJ.PARAM_QUALITY, 100);
+      TJ.set(handle, TJ.PARAM_SUBSAMP, TJ.SAMP_444);
+
+      // Automatic destination buffer (re)allocation disabled
+      TJ.set(handle, TJ.PARAM_NOREALLOC, 1);
+
+      // Verify that no error occurs when the destination buffer is
+      // pre-allocated to the worst-case size.
+      TJ.SizeTReference[] jpegSizes =
+        (TJ.SizeTReference[])(new TJ.SizeTReference().toArray(2));
+      jpegSizes[0].value = new TJ.SizeT(worstCaseSize);
+      compress8PR(handle, srcBuf, w, 0, h, TJ.PF_BGRX, jpegBufs[0],
+                  jpegSizes[0]);
+
+      // Verify that an error occurs when the destination buffer is reused but
+      // the buffer size is not re-specified.
+      if (tj3Compress8PR(handle, srcBuf, w, 0, h, TJ.PF_BGRX, jpegBufs[0],
+                         jpegSizes[0]) != -1 ||
+          !TJ.tj3GetErrorStr(handle).equals(
+                                 "Buffer passed to JPEG library is too small"))
+        throw new Exception("TJ.tj3Compress8() succeeded unexpectedly");
+
+      // Automatic destination buffer (re)allocation enabled
+      TJ.set(handle, TJ.PARAM_NOREALLOC, 0);
+
+      // Verify that no reallocation occurs when the destination buffer is
+      // pre-allocated to the worst-case size and that the buffer size is
+      // ignored when the destination buffer is reused.
+      TJ.PointerReference[] oldJPEGBufs =
+        (TJ.PointerReference[])(new TJ.PointerReference().toArray(2));
+      oldJPEGBufs[0].pointer = jpegBufs[0].pointer;
+      jpegSizes[0].value.setValue(worstCaseSize);
+      compress8PR(handle, srcBuf, w, 0, h, TJ.PF_BGRX, jpegBufs[0],
+                  jpegSizes[0]);
+      if (!jpegBufs[0].pointer.equals(oldJPEGBufs[0].pointer))
+        throw new Exception("JPEG buffer unexpectedly reallocated");
+      jpegSizes[0].value.setValue(0);
+      compress8PR(handle, srcBuf, w, 0, h, TJ.PF_BGRX, jpegBufs[0],
+                  jpegSizes[0]);
+      if (!jpegBufs[0].pointer.equals(oldJPEGBufs[0].pointer))
+        throw new Exception("JPEG buffer unexpectedly reallocated");
+
+      // Verify that reallocation occurs when the destination buffer is
+      // pre-allocated but too small and that the destination manager doesn't
+      // leak memory when reallocating a pre-allocated destination buffer.
+      //
+      // Subtle point: The buffer size is large enough to ensure that only one
+      // reallocation occurs.  Because the destination manager allocates the
+      // new buffer before freeing the old one, it is guaranteed that the first
+      // reallocation will change the buffer pointer.  After that, however, the
+      // original buffer has been freed, and malloc() might reuse its memory
+      // block under rare circumstances.
+      jpegSizes[1].value.setValue(jpegSizes[0].value.longValue() / 2 + 1);
+      jpegBufs[1].pointer = TJ.alloc(jpegSizes[1].value);
+      oldJPEGBufs[1].pointer = jpegBufs[1].pointer;
+      compress8PR(handle, srcBuf, w, 0, h, TJ.PF_BGRX, jpegBufs[1],
+                  jpegSizes[1]);
+      if (jpegBufs[1].pointer.equals(oldJPEGBufs[1].pointer))
+        throw new Exception("JPEG buffer was not reallocated");
+
+      TJ.SizeT jpegSRCSize = new TJ.SizeT(jpegSizes[0].value.longValue());
+      jpegSRCBuf = TJ.alloc(jpegSRCSize);
+      ByteBuffer srcBB =
+        jpegBufs[1].pointer.getByteBuffer(0, jpegSRCSize.longValue());
+      ByteBuffer dstBB = jpegSRCBuf.getByteBuffer(0, jpegSRCSize.longValue());
+      dstBB.put(srcBB);
+
+      // Verify that the destination buffer from a prior TJ.tj3Compress*() call
+      // can be reused as the first destination buffer in TJ.tj3Transform()
+      // without re-specifying the buffer size and that reallocation occurs
+      // when the second destination buffer is pre-allocated but too small.
+      oldJPEGBufs[1].pointer = jpegBufs[0].pointer;
+      jpegBufs[0].pointer = oldJPEGBufs[0].pointer = jpegBufs[1].pointer;
+      jpegBufs[1].pointer = oldJPEGBufs[1].pointer;
+      jpegSizes[1].value.setValue(jpegSizes[0].value.longValue());
+      jpegSizes[0].value.setValue(0);
+      TJ.Transform[] xforms = (TJ.Transform[])(new TJ.Transform().toArray(2));
+      TJ.transform(handle, jpegSRCBuf, jpegSRCSize, 2, jpegBufs, jpegSizes,
+                   xforms);
+      if (!jpegBufs[0].pointer.equals(oldJPEGBufs[0].pointer))
+        throw new Exception("JPEG buffer unexpectedly reallocated");
+      if (jpegBufs[1].pointer.equals(oldJPEGBufs[1].pointer))
+        throw new Exception("JPEG buffer was not reallocated");
+
+      // Verify that both destination buffers can be reused without
+      // re-specifying the buffer sizes.
+      oldJPEGBufs[1].pointer = jpegBufs[1].pointer;
+      jpegSizes[0].value.setValue(1);
+      jpegSizes[1].value.setValue(1);
+      TJ.transform(handle, jpegSRCBuf, jpegSRCSize, 2, jpegBufs, jpegSizes,
+                   xforms);
+      if (!jpegBufs[0].pointer.equals(oldJPEGBufs[0].pointer) ||
+          !jpegBufs[1].pointer.equals(oldJPEGBufs[1].pointer))
+        throw new Exception("JPEG buffer unexpectedly reallocated");
+
+      // Verify that the destination manager doesn't leak memory when
+      // reallocating pre-allocated destination buffers.
+      jpegSizes[0].value.setValue(jpegSizes[0].value.longValue() * 3 / 4);
+      oldJPEGBufs[0].pointer = TJ.alloc(jpegSizes[0].value);
+      TJ.free(jpegBufs[0].pointer);
+      jpegBufs[0].pointer = oldJPEGBufs[0].pointer;
+      jpegSizes[1].value.setValue(jpegSizes[1].value.longValue() / 2 + 1);
+      oldJPEGBufs[1].pointer = TJ.alloc(jpegSizes[1].value);
+      TJ.free(jpegBufs[1].pointer);
+      jpegBufs[1].pointer = oldJPEGBufs[1].pointer;
+      TJ.transform(handle, jpegSRCBuf, jpegSRCSize, 2, jpegBufs, jpegSizes,
+                   xforms);
+      if (jpegBufs[0].pointer.equals(oldJPEGBufs[0].pointer) ||
+          jpegBufs[1].pointer.equals(oldJPEGBufs[1].pointer))
+        throw new Exception("JPEG buffer was not reallocated");
+
+      // Verify that the destination buffers can only be reused with the
+      // corresponding transforms.
+      oldJPEGBufs[1].pointer = jpegBufs[0].pointer;
+      jpegBufs[0].pointer = oldJPEGBufs[0].pointer = jpegBufs[1].pointer;
+      jpegBufs[1].pointer = oldJPEGBufs[1].pointer;
+      TJ.transform(handle, jpegSRCBuf, jpegSRCSize, 2, jpegBufs, jpegSizes,
+                   xforms);
+      if (jpegBufs[0].pointer.equals(oldJPEGBufs[0].pointer) ||
+          jpegBufs[1].pointer.equals(oldJPEGBufs[1].pointer))
+        throw new Exception("JPEG buffer was not reallocated");
+
+      // Verify that the first destination buffer from a prior
+      // TJ.tj3Transform() call can be reused in TJ.tj3Compress*() without
+      // re-specifying the buffer size.
+      oldJPEGBufs[0].pointer = jpegBufs[0].pointer;
+      jpegSizes[0].value.setValue(1);
+      compress8PR(handle, srcBuf, w, 0, h, TJ.PF_BGRX, jpegBufs[0],
+                  jpegSizes[0]);
+      if (!jpegBufs[0].pointer.equals(oldJPEGBufs[0].pointer))
+        throw new Exception("JPEG buffer unexpectedly reallocated");
+
+      // Verify that TJ.tj3Transform() no longer tracks the second destination
+      // buffer.
+      oldJPEGBufs[1].pointer = jpegBufs[1].pointer;
+      jpegSizes[0].value.setValue(1);
+      TJ.transform(handle, jpegSRCBuf, jpegSRCSize, 2, jpegBufs, jpegSizes,
+                   xforms);
+      if (!jpegBufs[0].pointer.equals(oldJPEGBufs[0].pointer))
+        throw new Exception("JPEG buffer unexpectedly reallocated");
+      if (jpegBufs[1].pointer.equals(oldJPEGBufs[1].pointer))
+        throw new Exception("JPEG buffer was not reallocated");
+
+      // Verify that TJ.tj3Transform() properly handles a caller that
+      // erroneously specifies the same destination buffer twice.  (If the
+      // first destination buffer has to be reallocated, then this would cause
+      // a use-after-free issue.)
+      TJ.free(jpegBufs[1].pointer);  jpegBufs[1].pointer = null;
+
+      jpegBufs[1].pointer = jpegBufs[0].pointer;
+      jpegSizes[1].value.setValue(jpegSizes[0].value.longValue());
+      if (TJ.tj3Transform(handle, jpegSRCBuf, jpegSRCSize, 2, jpegBufs[0],
+                         jpegSizes[0], xforms[0]) != -1 ||
+          !TJ.tj3GetErrorStr(handle).equals(
+                             "tj3Transform(): Duplicate destination buffer")) {
+        jpegBufs[1].pointer = null;
+        throw new Exception("TJ.tj3Transform() succeeded unexpectedly");
+      }
+      jpegBufs[1].pointer = null;
+
+      // Verify that TJ.tj3Transform() allows multiple destination buffers to
+      // be NULL.
+      TJ.free(jpegBufs[0].pointer);  jpegBufs[0].pointer = null;
+      TJ.transform(handle, jpegSRCBuf, jpegSRCSize, 2, jpegBufs, jpegSizes,
+                   xforms);
+
+    } finally {
+      TJ.free(jpegBufs[0].pointer);
+      TJ.free(jpegBufs[1].pointer);
+      TJ.free(jpegSRCBuf);
+    }
+  }
+
   static void bufSizeTest() throws Exception {
     PointerByReference dstBuf = new PointerByReference();
-    NativeLongByReference dstSize = new NativeLongByReference();
+    TJ.SizeTByReference dstSize = new TJ.SizeTByReference();
     int numSamp = TJ.NUMSAMP;
     Random r = new Random();
 
@@ -871,7 +1532,7 @@ final class TJUnitTest {
                 // buffer size to 0 while reusing the destination buffer
                 // pointer.
                 if (alloc && (w > 1 || h > 1))
-                  dstSize.setValue(new NativeLong(0));
+                  dstSize.setValue(new TJ.SizeT(0));
                 if (precision <= 8)
                   TJ.compress8(handle, srcBuf, w, 0, h, TJ.PF_BGRX, dstBuf,
                                dstSize);
@@ -908,7 +1569,7 @@ final class TJUnitTest {
                               dstBuf.getValue(), yuvAlign);
               } else {
                 if (alloc && (h > 1 || w > 1))
-                  dstSize.setValue(new NativeLong(0));
+                  dstSize.setValue(new TJ.SizeT(0));
                 if (precision <= 8)
                   TJ.compress8(handle, srcBuf, h, 0, w, TJ.PF_BGRX, dstBuf,
                                dstSize);
@@ -1027,15 +1688,15 @@ final class TJUnitTest {
           if (ext.equalsIgnoreCase("png")) {
             if (precision <= 8) {
               r = (int)((r * 255 + halfMaxSample) / maxSample);
-              r = (int)((r * ((1 << targetPrecision) - 1) + 127) / 255);
+              r = (r * ((1 << targetPrecision) - 1) + 127) / 255;
               g = (int)((g * 255 + halfMaxSample) / maxSample);
-              g = (int)((g * ((1 << targetPrecision) - 1) + 127) / 255);
+              g = (g * ((1 << targetPrecision) - 1) + 127) / 255;
               b = (int)((b * 255 + halfMaxSample) / maxSample);
-              b = (int)((b * ((1 << targetPrecision) - 1) + 127) / 255);
+              b = (b * ((1 << targetPrecision) - 1) + 127) / 255;
             } else {
-              long rtemp = (long)((r * 65535L + halfMaxSample) / maxSample);
-              long gtemp = (long)((g * 65535L + halfMaxSample) / maxSample);
-              long btemp = (long)((b * 65535L + halfMaxSample) / maxSample);
+              long rtemp = (r * 65535L + halfMaxSample) / maxSample;
+              long gtemp = (g * 65535L + halfMaxSample) / maxSample;
+              long btemp = (b * 65535L + halfMaxSample) / maxSample;
 
               r = (int)((rtemp * ((1 << targetPrecision) - 1) + 32767) /
                         65535);
@@ -1380,6 +2041,12 @@ final class TJUnitTest {
       if (doYUV)
         FORMATS_4SAMPLE[4] = -1;
       overflowTest();
+      if (!doYUV)
+        errorTest();
+      if (!lossless && !alloc && !doYUV)
+        extraMarkersTest();
+      if (!lossless && alloc && !doYUV && precision == 8)
+        bufReuseTest();
       doTest(35, 39, FORMATS_3SAMPLE, TJ.SAMP_444, testName);
       doTest(39, 41, FORMATS_4SAMPLE, TJ.SAMP_444, testName);
       doTest(41, 35, FORMATS_3SAMPLE, TJ.SAMP_422, testName);
@@ -1409,10 +2076,20 @@ final class TJUnitTest {
         System.out.print("\n--------------------\n\n");
         doTest(48, 48, FORMATS_RGB, TJ.SAMP_444, "javatest_yuv0");
         doTest(48, 48, FORMATS_RGB, TJ.SAMP_422, "javatest_yuv0");
+        doTest(8, 35, FORMATS_RGB, TJ.SAMP_422, "javatest_yuv0");
+        doTest(4, 39, FORMATS_RGB, TJ.SAMP_422, "javatest_yuv0");
         doTest(48, 48, FORMATS_RGB, TJ.SAMP_420, "javatest_yuv0");
         doTest(48, 48, FORMATS_RGB, TJ.SAMP_440, "javatest_yuv0");
+        doTest(41, 8, FORMATS_RGB, TJ.SAMP_440, "javatest_yuv0");
+        doTest(35, 4, FORMATS_RGB, TJ.SAMP_440, "javatest_yuv0");
         doTest(48, 48, FORMATS_RGB, TJ.SAMP_411, "javatest_yuv0");
+        doTest(16, 39, FORMATS_RGB, TJ.SAMP_411, "javatest_yuv0");
+        doTest(8, 41, FORMATS_RGB, TJ.SAMP_411, "javatest_yuv0");
+        doTest(4, 35, FORMATS_RGB, TJ.SAMP_411, "javatest_yuv0");
         doTest(48, 48, FORMATS_RGB, TJ.SAMP_441, "javatest_yuv0");
+        doTest(39, 16, FORMATS_RGB, TJ.SAMP_441, "javatest_yuv0");
+        doTest(41, 8, FORMATS_RGB, TJ.SAMP_441, "javatest_yuv0");
+        doTest(35, 4, FORMATS_RGB, TJ.SAMP_441, "javatest_yuv0");
         doTest(48, 48, FORMATS_RGB, TJ.SAMP_410, "javatest_yuv0");
         doTest(48, 48, FORMATS_RGB, TJ.SAMP_24, "javatest_yuv0");
         doTest(48, 48, FORMATS_RGB, TJ.SAMP_GRAY, "javatest_yuv0");

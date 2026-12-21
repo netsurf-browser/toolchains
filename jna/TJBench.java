@@ -1,30 +1,28 @@
-/*
- * Copyright (C) 2009-2014, 2016-2019, 2021-2026 D. R. Commander
- *
- * Redistribution and use in source and binary forms, with or without
- * modification, are permitted provided that the following conditions are met:
- *
- * - Redistributions of source code must retain the above copyright notice,
- *   this list of conditions and the following disclaimer.
- * - Redistributions in binary form must reproduce the above copyright notice,
- *   this list of conditions and the following disclaimer in the documentation
- *   and/or other materials provided with the distribution.
- * - Neither the name of the libjpeg-turbo Project nor the names of its
- *   contributors may be used to endorse or promote products derived from this
- *   software without specific prior written permission.
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS",
- * AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
- * IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
- * ARE DISCLAIMED.  IN NO EVENT SHALL THE COPYRIGHT HOLDERS OR CONTRIBUTORS BE
- * LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
- * CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
- * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
- * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
- * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
- * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
- * POSSIBILITY OF SUCH DAMAGE.
- */
+// Copyright (C) 2009-2014, 2016-2019, 2021-2026 D. R. Commander
+//
+// Redistribution and use in source and binary forms, with or without
+// modification, are permitted provided that the following conditions are met:
+//
+// - Redistributions of source code must retain the above copyright notice,
+//   this list of conditions and the following disclaimer.
+// - Redistributions in binary form must reproduce the above copyright notice,
+//   this list of conditions and the following disclaimer in the documentation
+//   and/or other materials provided with the distribution.
+// - Neither the name of the libjpeg-turbo Project nor the names of its
+//   contributors may be used to endorse or promote products derived from this
+//   software without specific prior written permission.
+//
+// THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS",
+// AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+// IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+// ARE DISCLAIMED.  IN NO EVENT SHALL THE COPYRIGHT HOLDERS OR CONTRIBUTORS BE
+// LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+// CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+// SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+// INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+// CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+// ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+// POSSIBILITY OF SUCH DAMAGE.
 
 import java.io.*;
 import java.nio.*;
@@ -45,7 +43,7 @@ final class TJBench {
   private static String ext = null;
   private static boolean compOnly, decompOnly, write = true, doTile, doYUV;
   private static int sampleSize, pf = TJ.PF_BGR, quiet = 0, yuvAlign = 1;
-  private static NativeLong iccSize;
+  private static TJ.SizeT iccSize;
 
   static final String[] PIXFORMATSTR = {
     "RGB", "BGR", "RGBX", "BGRX", "XBGR", "XRGB", "GRAY", "", "", "", "",
@@ -162,7 +160,7 @@ final class TJBench {
 
   // Decompression test
   static void decomp(TJ.PointerReference[] jpegBufs,
-                     TJ.NativeLongReference[] jpegSizes, Memory dstBuf, int w,
+                     TJ.SizeTReference[] jpegSizes, Memory dstBuf, int w,
                      int h, int subsamp, int jpegQual, String fileName,
                      int tilew, int tileh) throws Exception {
     String tempStr, sizeStr, qualStr = new String("");
@@ -228,7 +226,7 @@ final class TJBench {
       if (doYUV) {
         int width = doTile ? tilew : scaledw;
         int height = doTile ? tileh : scaledh;
-        NativeLong yuvSize = TJ.yuvBufSize(width, yuvAlign, height, subsamp);
+        TJ.SizeT yuvSize = TJ.yuvBufSize(width, yuvAlign, height, subsamp);
         yuvBuf = new Memory(yuvSize.longValue());
         for (long i = 0; i < yuvSize.longValue(); i++)
           yuvBuf.setByte(i, (byte)127);
@@ -349,21 +347,24 @@ final class TJBench {
                        int subsamp, int jpegQual, String fileName)
                        throws Exception {
     TJ.PointerReference[] jpegBufs = null;
-    Memory yuvBuf = null;
+    Memory tmpBuf = null, yuvBuf = null;
     double start, elapsed, elapsedEncode;
     int iter;
     long totalJpegSize;
-    TJ.NativeLongReference[] jpegBufSizes = null, jpegSizes;
-    NativeLong yuvSize = null;
+    TJ.SizeTReference[] jpegBufSizes = null, jpegSizes;
+    TJ.SizeT yuvSize = null;
     int ps = TJ.PIXEL_SIZE[pf];
     int ntilesw = 1, ntilesh = 1, pitch = w * ps;
     String pfStr = PIXFORMATSTR[pf];
 
-    if (NativeLong.SIZE == 4 &&
+    if (TJ.SizeT.SIZE == 4 &&
         (long)pitch * (long)h * (long)sampleSize > 0xFFFFFFFFL)
       throw new Exception("Image is too large");
 
-    try (Memory tmpBuf = new Memory(pitch * h * sampleSize)) {
+    try {
+
+      if (doTile)
+        tmpBuf = new Memory(pitch * h * sampleSize);
 
       if (quiet == 0)
         System.out.format(">>>>>  %s (%s) <--> %d-bit JPEG (%s %s%d)  <<<<<\n",
@@ -383,14 +384,14 @@ final class TJBench {
 
         jpegBufs = (TJ.PointerReference[])
           (new TJ.PointerReference().toArray(ntilesw * ntilesh));
-        jpegSizes = (TJ.NativeLongReference[])
-          (new TJ.NativeLongReference().toArray(ntilesw * ntilesh));
+        jpegSizes = (TJ.SizeTReference[])
+          (new TJ.SizeTReference().toArray(ntilesw * ntilesh));
 
         if (noRealloc) {
-          jpegBufSizes = (TJ.NativeLongReference[])
-            (new TJ.NativeLongReference().toArray(ntilesw * ntilesh));
+          jpegBufSizes = (TJ.SizeTReference[])
+            (new TJ.SizeTReference().toArray(ntilesw * ntilesh));
           for (int i = 0; i < ntilesw * ntilesh; i++) {
-            NativeLong jpegBufSize = TJ.jpegBufSize(tilew, tileh, subsamp);
+            TJ.SizeT jpegBufSize = TJ.jpegBufSize(tilew, tileh, subsamp);
             jpegBufSize.setValue(jpegBufSize.longValue() +
                                  iccSize.longValue());
             jpegBufs[i].pointer = TJ.alloc(jpegBufSize);
@@ -404,13 +405,6 @@ final class TJBench {
                             bottomUp ? "BU" : "TD", precision,
                             lossless ? "LOSSLS" : SUBNAME_LONG[subsamp],
                             jpegQual);
-        for (int i = 0; i < h; i++) {
-          ByteBuffer srcBB = srcBuf.getByteBuffer(w * ps * i * sampleSize,
-                                                  w * ps * sampleSize);
-          ByteBuffer tmpBB = tmpBuf.getByteBuffer(pitch * i * sampleSize,
-                                                  w * ps * sampleSize);
-          tmpBB.put(srcBB);
-        }
 
         TJ.set(handle, TJ.PARAM_NOREALLOC, noRealloc ? 1 : 0);
         TJ.set(handle, TJ.PARAM_SUBSAMP, subsamp);
@@ -456,8 +450,8 @@ final class TJBench {
               }
               PointerByReference jpegBuf =
                 new PointerByReference(jpegBufs[tile].pointer);
-              NativeLongByReference jpegSize =
-                new NativeLongByReference(jpegSizes[tile].value);
+              TJ.SizeTByReference jpegSize =
+                new TJ.SizeTByReference(jpegSizes[tile].value);
               if (doYUV) {
                 double startEncode = getTime();
 
@@ -564,6 +558,11 @@ final class TJBench {
         else if (quiet == 1)
           System.out.println("N/A");
 
+        for (int i = 0; i < ntilesw * ntilesh; i++)
+          TJ.free(jpegBufs[i].pointer);
+        jpegBufs = null;
+        jpegSizes = null;
+
         if (tilew == w && tileh == h) break;
       }
 
@@ -574,6 +573,7 @@ final class TJBench {
           TJ.free(jpegBufs[i].pointer);
       }
       if (yuvBuf != null) yuvBuf.close();
+      if (tmpBuf != null) tmpBuf.close();
 
     }
   }
@@ -582,8 +582,8 @@ final class TJBench {
   static void decompTest(String fileName) throws Exception {
     TJ.PointerReference[] jpegBufs = null;
     Memory srcBuf;
-    TJ.NativeLongReference[] jpegBufSizes = null, jpegSizes;
-    NativeLong srcSize;
+    TJ.SizeTReference[] jpegBufSizes = null, jpegSizes;
+    TJ.SizeT srcSize;
     long totalJpegSize;
     TJ.Transform[] t;
     double start, elapsed;
@@ -599,7 +599,7 @@ final class TJBench {
       doTransform = true;
 
     try (FileInputStream fis = new FileInputStream(fileName)) {
-      srcSize = new NativeLong(fis.available());
+      srcSize = new TJ.SizeT(fis.available());
       if (srcSize.longValue() < 1)
         throw new Exception("Input file contains no data");
       srcBuf = new Memory(srcSize.longValue());
@@ -684,8 +684,8 @@ final class TJBench {
 
         jpegBufs = (TJ.PointerReference[])
           (new TJ.PointerReference().toArray(ntilesw * ntilesh));
-        jpegSizes = (TJ.NativeLongReference[])
-          (new TJ.NativeLongReference().toArray(ntilesw * ntilesh));
+        jpegSizes = (TJ.SizeTReference[])
+          (new TJ.SizeTReference().toArray(ntilesw * ntilesh));
 
         tsubsamp = (xformOpt & TJ.XOPT_GRAY) != 0 ? TJ.SAMP_GRAY : subsamp;
         if (xformOp == TJ.XOP_TRANSPOSE || xformOp == TJ.XOP_TRANSVERSE ||
@@ -705,8 +705,8 @@ final class TJBench {
         }
 
         if (noRealloc && doTransform)
-          jpegBufSizes = (TJ.NativeLongReference[])
-            (new TJ.NativeLongReference().toArray(ntilesw * ntilesh));
+          jpegBufSizes = (TJ.SizeTReference[])
+            (new TJ.SizeTReference().toArray(ntilesw * ntilesh));
 
         tw = w;  th = h;  ttilew = tilew;  ttileh = tileh;
         if (quiet == 0) {
@@ -753,7 +753,7 @@ final class TJBench {
               t[tile].options = xformOpt | TJ.XOPT_TRIM;
               t[tile].customFilter = customFilter;
               if ((t[tile].options & TJ.XOPT_NOOUTPUT) == 0 && noRealloc) {
-                NativeLong jpegBufSize = TJ.transformBufSize(handle, t[tile]);
+                TJ.SizeT jpegBufSize = TJ.transformBufSize(handle, t[tile]);
                 jpegBufs[tile].pointer = TJ.alloc(jpegBufSize);
                 jpegBufSizes[tile].value = jpegBufSize;
               }
@@ -792,22 +792,25 @@ final class TJBench {
 
           if (quiet != 0) {
             System.out.format("%-6s%s%-6s%s",
-                              sigFig((double)(w * h) / 1000000. / elapsed, 4),
+                              sigFig((double)(w * h) / 1000000. *
+                                     (double)iter / elapsed, 4),
                               quiet == 2 ? "\n" : "  ",
                               sigFig((double)(w * h * ps) /
                                      (double)totalJpegSize, 4),
                               quiet == 2 ? "\n" : "  ");
           } else {
             System.out.format("Transform     --> Frame rate:         %f fps\n",
-                              1.0 / elapsed);
+                              (double)iter / elapsed);
             System.out.format("                  Output image size:  %d bytes\n",
                               totalJpegSize);
             System.out.format("                  Compression ratio:  %f:1\n",
                               (double)(w * h * ps) / (double)totalJpegSize);
             System.out.format("                  Throughput:         %f Megapixels/sec\n",
-                              (double)(w * h) / 1000000. / elapsed);
+                              (double)(w * h) / 1000000. *
+                              (double)iter / elapsed);
             System.out.format("                  Output bit stream:  %f Megabits/sec\n",
-                              (double)totalJpegSize * 8. / 1000000. / elapsed);
+                              (double)totalJpegSize * 8. / 1000000. *
+                              (double)iter / elapsed);
           }
         } else {  // if (doTransform)
           if (quiet == 1)
@@ -827,6 +830,10 @@ final class TJBench {
         else if (quiet == 1)
           System.out.println("N/A");
 
+        if (doTransform) {
+          for (int i = 0; i < ntilesw * ntilesh; i++)
+            TJ.free(jpegBufs[i].pointer);
+        }
         jpegBufs = null;
         jpegSizes = null;
 
@@ -835,7 +842,7 @@ final class TJBench {
 
     } finally {  // try (handle)
 
-      if (jpegBufs != null) {
+      if (doTransform && jpegBufs != null) {
         for (int i = 0; i < ntilesw * ntilesh; i++)
           TJ.free(jpegBufs[i].pointer);
       }
@@ -1397,7 +1404,7 @@ final class TJBench {
         else
           srcBuf = TJ.loadImage16(handle, argv[0], width, 1, height,
                                   pixelFormat);
-        NativeLongByReference iccSizeRef = new NativeLongByReference();
+        TJ.SizeTByReference iccSizeRef = new TJ.SizeTByReference();
         TJ.getICCProfile(handle, null, iccSizeRef);
         iccSize = iccSizeRef.getValue();
         w = width.getValue();

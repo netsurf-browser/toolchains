@@ -91,24 +91,28 @@ copy.
 
 ### `size_t` Arguments and Return Values
 
-A `size_t` value is implemented as a `com.sun.jna.NativeLong` instance, which
-wraps a 4-byte integer when using a 32-bit JVM (not much of a thing anymore)
-and an 8-byte integer when using a 64-bit JVM.  Callers initialize a
-`NativeLong` instance with a Java `long` primitive (always 64-bit), so it is
-necessary for callers to guard against 32-bit overflow if `NativeLong.SIZE` is
-4.  (The same is true when initializing a `size_t` variable in C.)
+A `size_t` value is implemented as an instance of `TJ.SizeT`, a convenience
+class that works identically to `com.sun.jna.NativeLong` but wraps a 4-byte
+integer when using a 32-bit JVM (not much of a thing anymore) and an 8-byte
+integer when using a 64-bit JVM.  (`com.sun.jna.NativeLong` cannot be used
+because, on 64-bit Windows platforms, `size_t` is 8 bytes but `long` is 4
+bytes.)  Callers initialize a `TJ.SizeT` instance with a Java `long` primitive
+(always 64-bit), so it is necessary for callers to guard against 32-bit
+overflow if `TJ.SizeT.SIZE` is 4.  (The same is true when initializing a
+`size_t` variable in C.)
 
 ### JPEG Destination Buffers
 
 JPEG destination buffer arguments are implemented as a
 `com.sun.jna.ptr.PointerByReference` instance (the equivalent of `void **`) and
-a `com.sun.jna.ptr.NativeLongByReference` instance (the equivalent of
-`size_t *`.)  The `com.sun.jna.Pointer` instance wrapped by
-`PointerByReference` is null by default, and the `NativeLong` instance wrapped
-by `NativeLongByReference` is 0 by default.  Thus, you can simply do:
+an instance of `TJ.SizeTByReference` (the equivalent of `size_t *`), a
+convenience class that works identically to
+`com.sun.jna.ptr.NativeLongByReference`.  The `com.sun.jna.Pointer` instance
+wrapped by `PointerByReference` is null by default, and the `TJ.SizeT` instance
+wrapped by `TJ.SizeTByReference` is 0 by default.  Thus, you can simply do:
 
 ```
-NativeLongByReference jpegSize = new NativeLongByReference();
+TJ.SizeTByReference jpegSize = new TJ.SizeTByReference();
 PointerByReference jpegBuf = new PointerByReference();
 ```
 
@@ -116,22 +120,22 @@ if you want the JPEG destination buffer to be fully and automatically
 allocated.  Otherwise, you can do:
 
 ```
-NativeLong jpegBufSize = new NativeLong(longValue);
-// or NativeLong jpegBufSize = TJ.jpegBufSize(width, height, jpegSubsamp);
-NativeLongByReference jpegSize = new NativeLongByReference(jpegBufSize);
+TJ.SizeT jpegBufSize = new TJ.SizeT(longValue);
+// or TJ.SizeT jpegBufSize = TJ.jpegBufSize(width, height, jpegSubsamp);
+TJ.SizeTByReference jpegSize = new TJ.SizeTByReference(jpegBufSize);
 PointerByReference jpegBuf = new PointerByReference(TJ.alloc(jpegBufSize));
 ```
 
 to pre-allocate the JPEG destination buffer, which will be re-allocated as
-needed.  As with the TurboJPEG C API, a compression or lossless transformation
-operation may change the JPEG destination buffer pointer unless
-`TJ.PARAM_NOREALLOC` is set, so call `jpegBuf.getValue()` and
-`jpegSize.longValue()` to obtain the buffer pointer and size after one of these
-operations.
+needed.  As with the TurboJPEG C API, a compression operation may change the
+JPEG destination buffer pointer unless `TJ.PARAM_NOREALLOC` is set, so call
+`jpegBuf.getValue()` and `jpegSize.longValue()` to obtain the buffer pointer
+and size after such an operation.
 
 ### Arrays of Structures
 
-To represent an array of structures, JNA uses a single instance of a
+Because an array passed to a native method must be allocated in contiguous
+memory, an array of structures is represented as a single instance of a
 `com.sun.jna.Structure` subclass that points to the head of the array.  Thus,
 
 - The `TJ.tj3GetScalingFactors()` native method returns a `TJ.ScalingFactor`
@@ -141,37 +145,38 @@ To represent an array of structures, JNA uses a single instance of a
   performs the type cast internally and returns a `TJ.ScalingFactor[]`
   instance.
 
-- The `TJ.tj3Transform()` native mathod accepts a `TJ.Transform` instance that
+- The `TJ.tj3Transform()` native method accepts a `TJ.Transform` instance that
   points to the first member of a `TJ.Transform[]` array.  To pass the entire
   array, simply pass the first member.  The `TJ.transform()` convenience
-  method accepts a `TJ.Transform[]` argument and passes the first member internally.
+  method accepts a `TJ.Transform[]` argument and passes the first member
+  internally.
 
-- To pass an array of structures to a native method, it is necessary to
-  allocate the array in contiguous memory.  This is accomplished with
-  `Structure.toArray()`.  For example:
+- To allocate an array of structures in contiguous memory, use
+  `com.sun.jna.Structure.toArray()`.  For example:
 
   ```
   TJ.Transform[] xform = (TJ.Transform[])(new TJ.Transform().toArray(2));
   ```
 
-### Arrays of `Pointer` or `NativeLong` Instances
+### Arrays of `Pointer` or `TJ.SizeT` Instances
 
-JNA doesn't allow for passing an array of `Pointer` or `NativeLong` instances,
-which are needed by `TJ.tj3EncodeYUVPlanes8()`,
+Per above, an array passed to a native method must be allocated in contiguous
+memory.  Thus, TurboJPEG/JNA cannot pass an array of `com.sun.jna.ptr.Pointer`
+or `TJ.SizeT` instances to `TJ.tj3EncodeYUVPlanes8()`,
 `TJ.tj3CompressFromYUVPlanes8()`, `TJ.tj3DecompressToYUVPlanes8()`,
-`TJ.tj3DecodeYUVPlanes8()`, and `TJ.tj3Transform()`.  Thus, TurboJPEG/JNA
-provides two `Structure` subclasses, `TJ.PointerReference` and
-`TJ.NativeLongReference`, that can be passed as arrays.  Per above, use
-`Structure.toArray()` to ensure that the arrays are allocated contiguously.
-For example:
+`TJ.tj3DecodeYUVPlanes8()`, or `TJ.tj3Transform()`.  Instead, it provides two
+`com.sun.jna.Structure` subclasses, `TJ.PointerReference` and
+`TJ.SizeTReference`, that can be passed as arrays.  Per above, use
+`com.sun.jna.Structure.toArray()` to ensure that the arrays are allocated
+contiguously.  For example:
 
 ```
 TJ.PointerReference[] dstBufs =
-  (TJ.PointerReference[])(new TJ.PointersByReference().toArray(2));
+  (TJ.PointerReference[])(new TJ.PointerReference().toArray(2));
 dstBufs[0].pointer = jpegBuf0;
 dstBufs[1].pointer = jpegBuf1;
-TJ.NativeLongReference[] dstSizes =
-  (TJ.NativeLongReference[])(new TJ.NativeLongsByReference().toArray(2));
+TJ.SizeTReference[] dstSizes =
+  (TJ.SizeTReference[])(new TJ.SizeTReference().toArray(2));
 dstSizes[0].value = jpegSize0;
 dstSizes[1].value = jpegSize1;
 ```
@@ -183,7 +188,7 @@ Then you can simply pass the first members of the arrays to
 `TJ.encodeYUVPlanes8()`, `TJ.compressFromYUVPlanes8()`,
 `TJ.decompressToYUVPlanes8()`, `TJ.decodeYUVPlanes8()`, and `TJ.transform()`
 convenience methods accept `TJ.PointerReference[]` and
-`TJ.NativeLongReference[]` arguments and pass the first members internally.
+`TJ.SizeTReference[]` arguments and pass the first members internally.
 
 ### Passing Structures By Value
 
@@ -214,20 +219,6 @@ instance should be passed by value instead of by reference.  Thus,
   ```
 
   The `TJ.setCroppingRegion()` convenience method does that automatically.
-
-- When using `TJ.tj3TransformBufSize()`, you can convert a `TJ.Transform`
-  instance into a `TJ.Transform.ByValue` instance as follows:
-
-  ```
-  TJ.Transform t = new TJ.Transform();
-  ...
-  NativeLong transformBufSize =
-      TJ.tj3TransformBufSize(handle, new TJ.Transform.ByValue(t));
-  if (transformBufSize.longValue() == 0)
-      handleError();
-  ```
-
-  The `TJ.transformBufSize()` convenience method does that automatically.
 
 ### Further Reading
 
