@@ -2,9 +2,13 @@ name: "Build"
 
 on:
   push:
+  pull_request:
 
 jobs:
   toolchain:
+    # Branches in this repo already get CI from the push; only run PR
+    # builds for PRs from forks (which a maintainer must approve).
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.fork
     name: '${{ matrix.toolchain }}'
     runs-on: ubuntu-24.04
     strategy:
@@ -93,6 +97,8 @@ jobs:
         compression-level: 0 # Avoid pointless recompression
 
   release:
+    # Don't publish release artifacts from PR builds.
+    if: github.event_name == 'push'
     name: 'Release'
     needs: toolchain
     runs-on: ubuntu-24.04
